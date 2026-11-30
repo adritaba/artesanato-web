@@ -1,0 +1,68 @@
+# Ateliê — e-commerce de artesanato
+
+Monólito **Next.js (App Router) + TypeScript**, **Tailwind**, **PostgreSQL (Neon) + Drizzle** e **Mercado Pago Checkout Pro** (Pix, cartão e boleto).
+
+## Pré-requisitos (Windows)
+
+| Item | Como instalar | Obrigatório |
+|---|---|---|
+| Node.js 22 LTS | `winget install OpenJS.NodeJS.LTS` (reabra o terminal e o VS Code depois) | Sim |
+| pnpm | `corepack enable pnpm` (em terminal **como administrador**) | Sim |
+| Banco Neon | Crie um projeto em neon.tech e copie as connection strings (pooled e direta) | Sim |
+| Mercado Pago | Em mercadopago.com.br/developers, crie uma aplicação e copie o **Access Token de teste** | Sim |
+| Túnel https | `winget install Cloudflare.cloudflared` | Opcional (webhooks em dev) |
+| WSL2 + Docker Desktop | `wsl --install` (reinicie) e `winget install Docker.DockerDesktop` | Opcional (testar a imagem localmente) |
+
+## Primeiros passos
+
+```powershell
+pnpm install
+Copy-Item .env.example .env   # preencha DATABASE_URL, DATABASE_URL_UNPOOLED e MP_ACCESS_TOKEN
+pnpm db:generate              # gera as migrações SQL em ./drizzle a partir de src/db/schema.ts
+pnpm db:migrate               # aplica no Neon
+pnpm db:seed                  # cadastra 8 peças de exemplo
+pnpm dev                      # http://localhost:3000
+```
+
+## Scripts
+
+| Script | O que faz |
+|---|---|
+| `pnpm dev` / `build` / `start` | Next.js |
+| `pnpm lint` / `typecheck` | ESLint e TypeScript |
+| `pnpm db:generate` / `db:migrate` / `db:studio` | Drizzle Kit |
+| `pnpm db:seed` | Produtos de exemplo |
+| `pnpm test:stock` | Dois pedidos simultâneos para uma peça única: só um pode passar |
+
+## Como funciona
+
+- **Carrinho**: cookie httpOnly com IDs e quantidades. Preço e estoque vêm sempre do banco.
+- **Pedido** (`src/lib/orders.ts`): cria o pedido e baixa o estoque **na mesma transação**, com `UPDATE ... WHERE stock >= qtd`. Isso impede vender a mesma peça duas vezes.
+- **Pagamento** (`src/lib/mercadopago.ts`): cria uma preferência do Checkout Pro com `external_reference = id do pedido` e redireciona o comprador.
+- **Confirmação** (`src/lib/payments.ts`): o status é sempre consultado na API do MP, nunca lido da notificação. Isso acontece em dois lugares:
+  - no webhook `POST /api/webhooks/mercadopago`;
+  - na página `/pedido/[id]`, quando o comprador volta do MP com `payment_id`. Por isso o fluxo funciona em dev mesmo sem túnel.
+- **Status**: `pending_payment → paid → in_production → shipped → delivered` (ou `canceled`). Pagamento `cancelled` (Pix ou boleto expirado) devolve as peças ao estoque. Pagamento `rejected` não cancela, porque o comprador pode tentar outro meio.
+- **Frete**: tabela fixa por região (`src/lib/shipping.ts`).
+
+### Testar o pagamento em dev
+
+1. Use o Access Token de **teste** e entre no Checkout Pro com um **usuário comprador de teste**, criado no painel do MP.
+2. Pague com os cartões de teste da documentação do MP. O titular `APRO` aprova o pagamento.
+3. Para receber webhooks e ter retorno automático: rode `cloudflared tunnel --url http://localhost:3000`, ponha a URL https gerada em `APP_URL` e reinicie o `pnpm dev`. O MP só aceita `notification_url` e `auto_return` com URL pública https.
+
+## Docker / deploy
+
+- `Dockerfile` multi-stage com saída `standalone`. Não precisa de segredos para o build.
+- `docker-compose.yml` sobe app + Postgres 17 localmente (requer Docker).
+- Produção (Fly.io + Neon): `fly launch` e depois `fly secrets set DATABASE_URL=... MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=... APP_URL=https://...`. Rode `pnpm db:migrate` com a URL de produção antes do deploy.
+
+## Próximos passos
+
+- [ ] Expirar pedidos `pending_payment` antigos e devolver o estoque (job agendado)
+- [ ] Login (Better Auth) e painel admin de produtos e pedidos
+- [ ] E-mails de confirmação e de mudança de status (Resend)
+- [ ] Upload de fotos para Cloudflare R2 + `next/image`
+- [ ] Componentes shadcn/ui (`pnpm dlx shadcn@latest init`)
+- [ ] Cálculo de frete real (Melhor Envio / Correios)
+- [ ] Revisar a política de privacidade (`src/app/privacidade`)

@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+overrides:
+  # GHSA-67mh-4wv8-2f99: drizzle-kit ainda puxa esbuild 0.18 via @esbuild-kit (legado).
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0

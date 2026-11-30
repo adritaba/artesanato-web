@@ -1,0 +1,21 @@
+# dependências
+node_modules/
+.pnpm-store/
+
+# build
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# ambiente (segredos)
+.env*
+!.env.example
+
+# notas locais
+.hidden/
+
+# misc
+.DS_Store
+*.log
+.neon

@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sand-50: #fbf8f3;
+  --color-sand-100: #f4ede1;
+  --color-sand-200: #e8dcc6;
+  --color-clay-500: #b5653b;
+  --color-clay-600: #9a5230;
+  --color-clay-700: #7c4126;
+  --color-ink: #2b2420;
+  --font-serif: ui-serif, Georgia, "Times New Roman", serif;
+}
+
+body {
+  background: var(--color-sand-50);
+  color: var(--color-ink);
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md bg-clay-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-clay-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-md px-3 py-2 text-sm text-clay-700 hover:bg-sand-100;
+  }
+  .input {
+    @apply w-full rounded-md border border-sand-200 bg-white px-3 py-2 text-sm outline-none focus:border-clay-500 focus:ring-2 focus:ring-clay-500/20;
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.hidden
+.env*
+!.env.example
+.neon
+Dockerfile
+docker-compose.yml
+*.log
