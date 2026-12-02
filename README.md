@@ -33,6 +33,7 @@ pnpm dev                      # http://localhost:3000
 | `pnpm db:generate` / `db:migrate` / `db:studio` | Drizzle Kit |
 | `pnpm db:seed` | Produtos de exemplo |
 | `pnpm test:stock` | Dois pedidos simultâneos para uma peça única: só um pode passar |
+| `pnpm orders:expire` | Expira pedidos abandonados e devolve o estoque (`-- 0` para todos os pendentes) |
 
 ## Como funciona
 
@@ -43,6 +44,7 @@ pnpm dev                      # http://localhost:3000
   - no webhook `POST /api/webhooks/mercadopago`;
   - na página `/pedido/[id]`, quando o comprador volta do MP com `payment_id`. Por isso o fluxo funciona em dev mesmo sem túnel.
 - **Status**: `pending_payment → paid → in_production → shipped → delivered` (ou `canceled`). Pagamento `cancelled` (Pix ou boleto expirado) devolve as peças ao estoque. Pagamento `rejected` não cancela, porque o comprador pode tentar outro meio.
+- **Expiração** (`expireStaleOrders` em `src/lib/payments.ts`): o link de pagamento fecha 60 min após o pedido; com 90 min, o pedido ainda pendente é verificado no MP. Pagamento aprovado → `paid` (recupera webhook perdido); Pix/boleto em aberto → mantém a reserva até o MP aprovar ou cancelar; sem pagamento → `canceled` e o estoque volta. Rode `pnpm orders:expire` ou chame `POST /api/cron/expire-orders` com `Authorization: Bearer $CRON_SECRET` a cada ~15 min.
 - **Frete**: tabela fixa por região (`src/lib/shipping.ts`).
 
 ### Testar o pagamento em dev
@@ -60,7 +62,8 @@ pnpm dev                      # http://localhost:3000
 
 ## Próximos passos
 
-- [ ] Expirar pedidos `pending_payment` antigos e devolver o estoque (job agendado)
+- [x] Expirar pedidos `pending_payment` antigos e devolver o estoque
+- [ ] Agendar `POST /api/cron/expire-orders` no ambiente de produção (a cada ~15 min)
 - [ ] Login (Better Auth) e painel admin de produtos e pedidos
 - [ ] E-mails de confirmação e de mudança de status (Resend)
 - [ ] Upload de fotos para Cloudflare R2 + `next/image`

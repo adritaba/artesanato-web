@@ -8,6 +8,9 @@ function client() {
   return new MercadoPagoConfig({ accessToken: env().MP_ACCESS_TOKEN });
 }
 
+/** Por quanto tempo o link de pagamento (preferência) aceita novos pagamentos. */
+export const PREFERENCE_TTL_MINUTES = 60;
+
 /** Cria a preferência do Checkout Pro (página de pagamento hospedada pelo Mercado Pago). */
 export async function createPreference(
   order: Order,
@@ -38,6 +41,12 @@ export async function createPreference(
       ],
       payer: { name: order.customerName, email: order.customerEmail },
       back_urls: { success: orderUrl, pending: orderUrl, failure: orderUrl },
+      // Fecha o link antes de o pedido ser expirado (ver expireStaleOrders),
+      // para ninguém começar a pagar um pedido prestes a ser cancelado.
+      expires: true,
+      expiration_date_to: new Date(
+        order.createdAt.getTime() + PREFERENCE_TTL_MINUTES * 60_000,
+      ).toISOString(),
       // O MP rejeita auto_return e notification_url apontando para localhost.
       ...(publicUrl
         ? {
@@ -55,6 +64,14 @@ export async function createPreference(
 
 export async function getPayment(paymentId: string) {
   return new Payment(client()).get({ id: paymentId });
+}
+
+/** Todos os pagamentos criados para um pedido (external_reference = id do pedido). */
+export async function searchPaymentsByOrder(orderId: string) {
+  const res = await new Payment(client()).search({
+    options: { external_reference: orderId, limit: 50 },
+  });
+  return res.results ?? [];
 }
 
 /**

@@ -16,7 +16,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file=.env src/db/seed.ts",
-    "test:stock": "tsx --env-file=.env scripts/test-stock.ts"
+    "test:stock": "tsx --env-file=.env scripts/test-stock.ts",
+    "orders:expire": "tsx --env-file=.env scripts/expire-orders.ts"
   },
   "dependencies": {
     "@neon/config": "^1.14.8",

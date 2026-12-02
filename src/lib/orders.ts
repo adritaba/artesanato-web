@@ -138,6 +138,14 @@ export async function applyPaymentStatus(params: {
       .where(eq(orders.id, params.orderId))
       .for("update");
     if (!order) return null;
+    if (order.status === "canceled" && params.status === "approved") {
+      // Pago depois de expirado: as peças podem já ter sido vendidas. Exige ação manual
+      // (reativar o pedido se houver estoque, ou estornar no painel do MP).
+      console.error(
+        `ATENÇÃO: pagamento ${params.paymentId} aprovado para o pedido cancelado ${order.id}. Verifique estoque ou estorne.`,
+      );
+      return order.status;
+    }
     if (order.status !== "pending_payment") return order.status;
 
     if (params.status === "approved") {

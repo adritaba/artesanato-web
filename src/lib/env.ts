@@ -4,6 +4,11 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL é obrigatória"),
   MP_ACCESS_TOKEN: z.string().min(1, "MP_ACCESS_TOKEN é obrigatória"),
   MP_WEBHOOK_SECRET: z.string().optional(),
+  // Protege a rota /api/cron/expire-orders. Sem ele, a rota fica desativada.
+  CRON_SECRET: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(16, "CRON_SECRET deve ter ao menos 16 caracteres").optional(),
+  ),
   APP_URL: z.url().default("http://localhost:3000"),
 });
 
