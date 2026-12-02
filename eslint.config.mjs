@@ -5,7 +5,7 @@ const config = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: [".next/**", "node_modules/**", "drizzle/**", "next-env.d.ts"],
+    ignores: [".next/**", ".next-docker/**", "node_modules/**", "drizzle/**", "next-env.d.ts"],
   },
 ];
 

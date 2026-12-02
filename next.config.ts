@@ -1,8 +1,18 @@
 import type { NextConfig } from "next";
 
+// No container de depuração (docker-compose.debug.yml) os arquivos vêm do Windows e
+// o Linux não recebe avisos de mudança; NEXT_WATCH_POLL_MS liga a verificação periódica.
+const pollIntervalMs = Number(process.env.NEXT_WATCH_POLL_MS) || undefined;
+
+// No container de depuração, o código compilado vai para .next-docker/ (pasta compartilhada
+// com o Windows), para o VS Code achar os source maps. Fora dele, continua em .next/.
+const distDir = process.env.NEXT_DIST_DIR || undefined;
+
 const nextConfig: NextConfig = {
   // Gera .next/standalone, usado pela imagem Docker de produção.
   output: "standalone",
+  ...(distDir ? { distDir } : {}),
+  ...(pollIntervalMs ? { watchOptions: { pollIntervalMs } } : {}),
 };
 
 export default nextConfig;

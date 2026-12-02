@@ -1,0 +1,24 @@
+# Modo depuração: troca o `app` de produção por `next dev` com o inspector do Node.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.debug.yml up --build
+# Depois, no VS Code: Executar e Depurar > "Docker: anexar ao Next.js" (F5).
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    environment:
+      NODE_ENV: development
+      # Arquivos espelhados do Windows não geram eventos de mudança no Linux: verifica a cada 1s.
+      NEXT_WATCH_POLL_MS: "1000"
+      # Código compilado + source maps numa pasta espelhada no Windows (ver volumes),
+      # para o VS Code conseguir ligar os breakpoints de src/ ao código em execução.
+      NEXT_DIST_DIR: ".next-docker"
+    ports:
+      # Porta do depurador, acessível só pela sua máquina.
+      - "127.0.0.1:9229:9229"
+    volumes:
+      # Edições em src/ e public/ aparecem no container sem rebuild.
+      # node_modules NÃO é espelhado: o do Windows tem binários incompatíveis com o Linux do container.
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./.next-docker:/app/.next-docker

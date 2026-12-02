@@ -57,6 +57,7 @@ pnpm dev                      # http://localhost:3000
 
 - `Dockerfile` multi-stage com saída `standalone`. Não precisa de segredos para o build.
 - `docker-compose.yml` sobe Postgres 17, aplica as migrações e o seed (serviço `migrate`) e sobe o app: `docker compose up --build` → http://localhost:3000. Requer `MP_ACCESS_TOKEN` no `.env`. Para zerar o banco local: `docker compose down -v`.
+- **Depurar no container com o VS Code**: `docker compose -f docker-compose.yml -f docker-compose.debug.yml up --build` sobe o app com `next dev` e o depurador na porta 9229 (só local). No VS Code: Executar e Depurar → **"Docker: anexar ao Next.js"** (F5). O código compilado e os source maps ficam em `.next-docker/` (espelhada no projeto) para os breakpoints de `src/` funcionarem; edições em `src/` recarregam sozinhas (polling de 1s). Um breakpoint fica branco até a página ser aberta uma vez.
 - No Windows, o Docker Desktop precisa do WSL2: `wsl --install` em terminal **como administrador**, reinicie e abra o Docker Desktop antes de usar o `docker`.
 - Produção (Fly.io + Neon): `fly launch` e depois `fly secrets set DATABASE_URL=... MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=... APP_URL=https://...`. Rode `pnpm db:migrate` com a URL de produção antes do deploy.
 

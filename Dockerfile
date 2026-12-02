@@ -20,10 +20,21 @@ RUN pnpm build
 # 2b) Migrações + seed (usado pelo serviço `migrate` do docker-compose)
 FROM base AS migrate
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json drizzle.config.ts ./
+# Lockfile e pnpm-workspace.yaml (allowBuilds) evitam que o `pnpm exec` tente reinstalar
+# as dependências antes de rodar e falhe com ERR_PNPM_IGNORED_BUILDS.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml drizzle.config.ts ./
 COPY drizzle ./drizzle
 COPY src/db ./src/db
 CMD ["sh", "-c", "pnpm exec drizzle-kit migrate && pnpm exec tsx src/db/seed.ts"]
+
+# 2c) Desenvolvimento com depurador (usado pelo docker-compose.debug.yml).
+# Roda `next dev` com o inspector do Node na porta 9229 para o VS Code se anexar.
+FROM base AS dev
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+EXPOSE 3000 9229
+CMD ["pnpm", "exec", "next", "dev", "-H", "0.0.0.0", "--inspect=0.0.0.0:9229"]
 
 # 3) Runtime mínimo
 FROM node:22-alpine AS runner

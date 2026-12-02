@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Docker: anexar ao Next.js",
+      "type": "node",
+      "request": "attach",
+      "address": "localhost",
+      "port": 9229,
+      "localRoot": "${workspaceFolder}",
+      "remoteRoot": "/app",
+      "restart": true,
+      // O VS Code injetaria em NODE_OPTIONS um caminho do Windows para depurar processos
+      // filhos; no container esse arquivo não existe e os workers do Next quebram.
+      "autoAttachChildProcesses": false,
+      // Os source maps citam os fontes como file:///app/src/...; traduz para a pasta local.
+      "sourceMaps": true,
+      "sourceMapPathOverrides": {
+        "file:///app/*": "${workspaceFolder}/*",
+        "/app/*": "${workspaceFolder}/*"
+      },
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}
