@@ -9,7 +9,8 @@ import { pool } from "../src/db";
 import { AdminError, createAdmin, newAdminSchema } from "../src/lib/admins";
 
 async function main() {
-  const [email, name] = process.argv.slice(2);
+  // Alguns shells/versões do pnpm repassam o "--" de `pnpm admin:create -- ...`.
+  const [email, name] = process.argv.slice(2).filter((a) => a !== "--");
   if (!email || !name) {
     throw new Error('Uso: pnpm admin:create -- email@exemplo.com "Nome Completo"');
   }

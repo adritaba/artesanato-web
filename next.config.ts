@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   ...(distDir ? { distDir } : {}),
   ...(pollIntervalMs ? { watchOptions: { pollIntervalMs } } : {}),
+  // Só vale para `next dev`: permite abrir o servidor de dev pelo túnel https
+  // (cloudflared), usado para testar webhooks e o retorno automático do Mercado Pago.
+  allowedDevOrigins: ["*.trycloudflare.com"],
 };
 
 export default nextConfig;

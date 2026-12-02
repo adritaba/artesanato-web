@@ -7,7 +7,8 @@ import { pool } from "../src/db";
 import { expireStaleOrders, ORDER_HOLD_MINUTES } from "../src/lib/payments";
 
 async function main() {
-  const arg = process.argv[2];
+  // Alguns shells/versões do pnpm repassam o "--" de `pnpm orders:expire -- 0`.
+  const arg = process.argv.slice(2).find((a) => a !== "--");
   const olderThanMinutes = arg === undefined ? ORDER_HOLD_MINUTES : Number(arg);
   if (!Number.isFinite(olderThanMinutes) || olderThanMinutes < 0) {
     throw new Error(`Prazo inválido: ${arg}`);
