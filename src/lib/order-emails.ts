@@ -20,7 +20,9 @@ const COPY: Partial<Record<OrderStatus, { subject: string; title: string; body: 
   shipped: {
     subject: "Seu pedido foi enviado",
     title: "Seu pedido está a caminho",
-    body: (o) => `Ele saiu para entrega em ${o.shippingCity}/${o.shippingState}.`,
+    body: (o) =>
+      `Ele saiu para entrega em ${o.shippingCity}/${o.shippingState}.` +
+      (o.trackingCode ? ` Código de rastreio: ${o.trackingCode}.` : ""),
   },
   delivered: {
     subject: "Pedido entregue",
@@ -41,6 +43,8 @@ export function buildOrderEmail(order: Order, items: OrderItem[], status: OrderS
   const link = appUrl(`/pedido/${order.id}`);
   const firstName = order.customerName.split(" ")[0];
   const lines = items.map((i) => ({ label: `${i.quantity}× ${i.productName}`, value: formatBRL(i.unitPriceCents * i.quantity) }));
+  // Link de rastreio só no e-mail de envio, e só se o painel informou um.
+  const trackingUrl = status === "shipped" ? order.trackingUrl : null;
   const totals = [
     { label: "Frete", value: formatBRL(order.shippingCents) },
     { label: "Total", value: formatBRL(order.totalCents) },
@@ -56,6 +60,7 @@ export function buildOrderEmail(order: Order, items: OrderItem[], status: OrderS
     ...lines.map((l) => `- ${l.label}: ${l.value}`),
     ...totals.map((t) => `${t.label}: ${t.value}`),
     "",
+    ...(trackingUrl ? [`Rastreie a entrega: ${trackingUrl}`] : []),
     `Acompanhe o pedido: ${link}`,
     "",
     "Ateliê — artesanato feito à mão",
@@ -86,7 +91,8 @@ export function buildOrderEmail(order: Order, items: OrderItem[], status: OrderS
           </table>
         </td></tr>
         <tr><td style="padding-top:20px;">
-          <a href="${escapeHtml(link)}" style="display:inline-block;background:#9a5230;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;">Acompanhar pedido</a>
+          ${trackingUrl ? `<a href="${escapeHtml(trackingUrl)}" style="display:inline-block;background:#9a5230;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;margin-right:8px;">Rastrear entrega</a>` : ""}
+          <a href="${escapeHtml(link)}" style="display:inline-block;${trackingUrl ? "border:1px solid #9a5230;color:#9a5230;" : "background:#9a5230;color:#ffffff;"}text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;">Acompanhar pedido</a>
         </td></tr>
       </table>
       <p style="font-size:12px;color:#6b625c;margin-top:16px;">Ateliê — artesanato feito à mão</p>

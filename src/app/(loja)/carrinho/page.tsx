@@ -37,7 +37,7 @@ export default async function CartPage() {
             {lines.map((line) => (
               <li key={line.productId} className="flex flex-wrap items-center gap-4 p-4">
                 <div className="w-20 shrink-0 overflow-hidden rounded-md">
-                  <ProductImage name={line.name} imageUrl={line.imageUrl} />
+                  <ProductImage name={line.name} src={line.imageUrl} sizes="80px" />
                 </div>
                 <div className="min-w-40 flex-1">
                   <Link href={`/produtos/${line.slug}`} className="font-medium hover:underline">

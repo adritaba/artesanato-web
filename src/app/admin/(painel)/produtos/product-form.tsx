@@ -19,7 +19,6 @@ export type ProductFormValues = {
   description: string;
   price: string;
   stock: number;
-  imageUrl: string;
   active: boolean;
 };
 
@@ -94,19 +93,6 @@ export function ProductForm({ initial }: { initial: ProductFormValues }) {
               />
               <FieldError errors={fe} name="stock" />
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="imageUrl">URL da imagem (opcional)</Label>
-            <Input
-              id="imageUrl"
-              name="imageUrl"
-              type="url"
-              defaultValue={initial.imageUrl}
-              placeholder="https://..."
-              aria-invalid={!!fe?.imageUrl}
-            />
-            <FieldError errors={fe} name="imageUrl" />
           </div>
 
           <div className="flex items-center gap-2">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ProductImage } from "@/components/product-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,6 +31,7 @@ export default async function AdminProductsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-14">Foto</TableHead>
                 <TableHead>Produto</TableHead>
                 <TableHead className="text-right">Preço</TableHead>
                 <TableHead className="text-right">Estoque</TableHead>
@@ -39,6 +41,9 @@ export default async function AdminProductsPage() {
             <TableBody>
               {items.map((p) => (
                 <TableRow key={p.id}>
+                  <TableCell>
+                    <ProductImage name={p.name} src={p.coverUrl} sizes="40px" className="w-10 rounded text-base" />
+                  </TableCell>
                   <TableCell>
                     <Link href={`/admin/produtos/${p.id}`} className="text-clay-700 hover:underline">
                       {p.name}

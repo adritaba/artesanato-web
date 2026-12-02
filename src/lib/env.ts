@@ -24,6 +24,10 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default("Ateliê <onboarding@resend.dev>"),
   // Só para dev: manda TODOS os e-mails para este endereço (o destinatário original vai no assunto).
   EMAIL_OVERRIDE_TO: optional(z.email("EMAIL_OVERRIDE_TO deve ser um e-mail")),
+  // Onde ficam as fotos dos produtos (src/lib/storage.ts). "local" grava em disco (UPLOADS_DIR).
+  // Em dev o padrão é "local"; em produção, sem valor, o upload fica desligado.
+  STORAGE_DRIVER: optional(z.enum(["local"])),
+  UPLOADS_DIR: z.string().default("uploads"),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -45,6 +45,12 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Ateliê <onboarding@resend.dev>}
       EMAIL_OVERRIDE_TO: ${EMAIL_OVERRIDE_TO:-}
+      # Fotos dos produtos em disco, num volume (sobrevive a recriar o container).
+      STORAGE_DRIVER: local
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
 
 volumes:
   pgdata:
+  uploads:

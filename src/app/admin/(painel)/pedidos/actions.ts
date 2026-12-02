@@ -5,7 +5,13 @@ import { redirect } from "next/navigation";
 import { orderStatus } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/format";
-import { advanceOrderStatus, cancelPendingOrder } from "@/lib/orders";
+import {
+  advanceOrderStatus,
+  cancelPendingOrder,
+  trackingSchema,
+  updateTracking,
+  type TrackingInput,
+} from "@/lib/orders";
 import { checkOrderPayment, reactivatePaidAfterCancel } from "@/lib/payments";
 
 function readOrderId(formData: FormData): string | null {
@@ -26,9 +32,37 @@ export async function advanceStatus(formData: FormData): Promise<void> {
   const from = orderStatus.enumValues.find((s) => s === formData.get("from"));
   if (!orderId || !from) return;
 
-  const changed = await advanceOrderStatus(orderId, from);
+  // Ao marcar como enviado, o formulário traz o rastreio (opcional).
+  let tracking: TrackingInput | undefined;
+  if (from === "in_production") {
+    const parsed = parseTracking(formData);
+    if (!parsed.ok) redirect(`/admin/pedidos/${orderId}?${new URLSearchParams({ rastreio: parsed.error })}`);
+    tracking = parsed.data;
+  }
+
+  const changed = await advanceOrderStatus(orderId, from, tracking);
   if (changed) console.info(`Pedido ${orderId}: ${from} → próximo status por ${user.email}`);
   refresh(orderId);
+}
+
+function parseTracking(formData: FormData): { ok: true; data: TrackingInput } | { ok: false; error: string } {
+  const parsed = trackingSchema.safeParse({
+    trackingCode: String(formData.get("trackingCode") ?? ""),
+    trackingUrl: String(formData.get("trackingUrl") ?? ""),
+  });
+  return parsed.success ? { ok: true, data: parsed.data } : { ok: false, error: parsed.error.issues[0].message };
+}
+
+/** Corrige o código/link de rastreio de um pedido já enviado. */
+export async function saveTracking(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const orderId = readOrderId(formData);
+  if (!orderId) return;
+  const parsed = parseTracking(formData);
+  if (!parsed.ok) redirect(`/admin/pedidos/${orderId}?${new URLSearchParams({ rastreio: parsed.error })}`);
+  await updateTracking(orderId, parsed.data);
+  refresh(orderId);
+  redirect(`/admin/pedidos/${orderId}?rastreio=ok`);
 }
 
 /** Cancela um pedido ainda não pago e devolve as peças ao estoque. */

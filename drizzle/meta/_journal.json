@@ -15,6 +15,13 @@
       "when": 1796215513396,
       "tag": "0001_wise_hitman",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796232015973,
+      "tag": "0002_aromatic_plazm",
+      "breakpoints": true
     }
   ]
 }

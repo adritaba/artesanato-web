@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { isUuid } from "@/lib/format";
 import { getPayment, PREFERENCE_TTL_MINUTES, searchPaymentsByOrder } from "@/lib/mercadopago";
+import { pruneRateLimits } from "@/lib/rate-limit";
 import { applyPaymentStatus, cancelPendingOrder, OutOfStockError, reactivateCanceledOrder } from "@/lib/orders";
 
 export type ReactivateResult =
@@ -139,6 +140,9 @@ export async function expireStaleOrders(options?: {
   const searchPayments = options?.searchPayments ?? searchPaymentsByOrder;
   const olderThan = options?.olderThanMinutes ?? ORDER_HOLD_MINUTES;
   const cutoff = new Date(Date.now() - olderThan * 60_000);
+
+  // Faxina: contadores do limite de requisições com mais de 24 h já não servem para nada.
+  await pruneRateLimits().catch((err) => console.error("Falha ao limpar rate_limits", err));
 
   const stale = await db
     .select({ id: orders.id })

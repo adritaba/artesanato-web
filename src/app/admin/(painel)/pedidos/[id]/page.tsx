@@ -5,12 +5,14 @@ import { ConfirmActionForm } from "@/components/confirm-action-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { requireAdmin } from "@/lib/auth";
 import { formatBRL, formatDateTime, isUuid, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getOrderWithItems, NEXT_STATUS } from "@/lib/orders";
 import { checkOrderPayment, type PaymentCheck } from "@/lib/payments";
 import { StatusBadge } from "../../status-badge";
-import { advanceStatus, cancelOrder, reactivateOrder, verifyPayment } from "../actions";
+import { advanceStatus, cancelOrder, reactivateOrder, saveTracking, verifyPayment } from "../actions";
 
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -22,8 +24,31 @@ type Props = {
     detalhe?: string;
     verificacao?: PaymentCheck["outcome"];
     pagamento?: string;
+    rastreio?: string;
   }>;
 };
+
+function TrackingFields({ code, url }: { code?: string | null; url?: string | null }) {
+  return (
+    <>
+      <div className="space-y-2">
+        <Label htmlFor="trackingCode">Código de rastreio</Label>
+        <Input id="trackingCode" name="trackingCode" defaultValue={code ?? ""} placeholder="AA123456789BR" maxLength={50} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="trackingUrl">Link de rastreio</Label>
+        <Input
+          id="trackingUrl"
+          name="trackingUrl"
+          type="url"
+          defaultValue={url ?? ""}
+          placeholder="https://… (site da transportadora ou Melhor Envio)"
+          maxLength={500}
+        />
+      </div>
+    </>
+  );
+}
 
 const VERIFY_RESULT: Record<PaymentCheck["outcome"], { title: string; text: (detail?: string, payment?: string) => string; warn?: boolean }> = {
   confirmed: {
@@ -98,6 +123,17 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
         <StatusBadge status={order.status} paidAfterCancel={paidAfterCancel} />
       </div>
 
+      {query.rastreio === "ok" && (
+        <Alert>
+          <AlertTitle>Rastreio salvo</AlertTitle>
+        </Alert>
+      )}
+      {query.rastreio && query.rastreio !== "ok" && (
+        <Alert variant="destructive">
+          <AlertTitle>Rastreio não salvo</AlertTitle>
+          <AlertDescription>{query.rastreio}</AlertDescription>
+        </Alert>
+      )}
       {verify && (
         <Alert variant={verify.warn ? "destructive" : "default"}>
           <AlertTitle>{verify.title}</AlertTitle>
@@ -142,13 +178,24 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3">
-          {next && advanceLabel && (
+          {next && advanceLabel && order.status !== "in_production" && (
             <form action={advanceStatus}>
               <input type="hidden" name="orderId" value={order.id} />
               <input type="hidden" name="from" value={order.status} />
               <Button type="submit">
                 {advanceLabel} → {ORDER_STATUS_LABEL[next]}
               </Button>
+            </form>
+          )}
+          {order.status === "in_production" && (
+            <form action={advanceStatus} className="grid w-full gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+              <input type="hidden" name="orderId" value={order.id} />
+              <input type="hidden" name="from" value={order.status} />
+              <TrackingFields />
+              <Button type="submit">Marcar como enviado → Enviado</Button>
+              <p className="text-xs text-muted-foreground sm:col-span-3">
+                Rastreio opcional: o código e o link vão no e-mail de envio e na página do pedido do cliente.
+              </p>
             </form>
           )}
           {canVerify && (
@@ -219,6 +266,26 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      {(order.status === "shipped" || order.status === "delivered") && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Rastreio</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form action={saveTracking} className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+              <input type="hidden" name="orderId" value={order.id} />
+              <TrackingFields code={order.trackingCode} url={order.trackingUrl} />
+              <Button type="submit" variant="outline">
+                Salvar rastreio
+              </Button>
+              <p className="text-xs text-muted-foreground sm:col-span-3">
+                Corrigir aqui não reenvia o e-mail; o cliente vê o rastreio atualizado na página do pedido.
+              </p>
+            </form>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

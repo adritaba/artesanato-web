@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   // Só vale para `next dev`: permite abrir o servidor de dev pelo túnel https
   // (cloudflared), usado para testar webhooks e o retorno automático do Mercado Pago.
   allowedDevOrigins: ["*.trycloudflare.com"],
+  experimental: {
+    // Upload de fotos pelo painel (Server Action): várias fotos de celular de até 10 MB cada.
+    // O padrão do Next é 1 MB. Cada foto é validada e reduzida em src/lib/product-images.ts.
+    serverActions: { bodySizeLimit: "40mb" },
+  },
 };
 
 export default nextConfig;

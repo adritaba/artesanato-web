@@ -10,8 +10,9 @@ export default async function NewProductPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="font-serif text-3xl">Novo produto</h1>
+      <p className="text-sm text-muted-foreground">Depois de cadastrar, você poderá enviar as fotos.</p>
       <ProductForm
-        initial={{ name: "", slug: "", description: "", price: "", stock: 1, imageUrl: "", active: true }}
+        initial={{ name: "", slug: "", description: "", price: "", stock: 1, active: true }}
       />
     </div>
   );

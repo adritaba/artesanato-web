@@ -1,33 +1,50 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * Imagem do produto. Enquanto o upload de fotos não existe, mostra um
- * placeholder com a inicial do nome quando não há imageUrl.
+ * Foto do produto em formato quadrado, com next/image (redimensiona e serve em formato moderno).
+ * Sem foto, mostra um quadro com a inicial do nome.
  */
 export function ProductImage({
   name,
-  imageUrl,
+  src,
+  sizes = "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw",
+  priority = false,
   className,
 }: {
   name: string;
-  imageUrl: string | null;
+  src: string | null;
+  /** Largura da imagem na tela, para o navegador baixar o tamanho certo. */
+  sizes?: string;
+  priority?: boolean;
   className?: string;
 }) {
-  if (imageUrl) {
+  if (!src) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- trocar por next/image ao configurar o armazenamento de fotos
-      <img src={imageUrl} alt={name} className={cn("aspect-square w-full object-cover", className)} />
+      <div
+        aria-hidden
+        className={cn(
+          "flex aspect-square w-full items-center justify-center bg-gradient-to-br from-secondary to-border font-serif text-5xl text-clay-500",
+          className,
+        )}
+      >
+        {name.charAt(0)}
+      </div>
     );
   }
   return (
-    <div
-      aria-hidden
-      className={cn(
-        "flex aspect-square w-full items-center justify-center bg-gradient-to-br from-secondary to-border font-serif text-5xl text-clay-500",
-        className,
-      )}
-    >
-      {name.charAt(0)}
+    <div className={cn("relative aspect-square w-full overflow-hidden bg-secondary", className)}>
+      <Image
+        src={src}
+        alt={name}
+        fill
+        sizes={sizes}
+        priority={priority}
+        // URLs externas (cadastradas antes do upload) não passam pelo otimizador,
+        // que exigiria liberar cada domínio em images.remotePatterns.
+        unoptimized={/^https?:\/\//.test(src)}
+        className="object-cover"
+      />
     </div>
   );
 }

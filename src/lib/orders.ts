@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import { orderItems, orders, products, type Order, type OrderStatus } from "@/db/schema";
 import { notifyOrderStatus } from "@/lib/order-emails";
@@ -245,17 +246,48 @@ export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
  * O UPDATE só acontece se o pedido ainda estiver em `from`, então dois cliques
  * (ou dois administradores) não pulam etapas. Retorna false se nada mudou.
  */
-export async function advanceOrderStatus(orderId: string, from: OrderStatus): Promise<boolean> {
+export async function advanceOrderStatus(
+  orderId: string,
+  from: OrderStatus,
+  /** Ao marcar como enviado: rastreio (opcional), que vai no e-mail ao cliente. */
+  tracking?: TrackingInput,
+): Promise<boolean> {
   const to = NEXT_STATUS[from];
   if (!to) return false;
   const updated = await db
     .update(orders)
-    .set({ status: to })
+    .set({ status: to, ...(to === "shipped" && tracking ? tracking : {}) })
     .where(and(eq(orders.id, orderId), eq(orders.status, from)))
     .returning({ id: orders.id });
   if (updated.length === 0) return false;
   await notifyOrderStatus(orderId, to);
   return true;
+}
+
+export const trackingSchema = z.object({
+  trackingCode: z
+    .string()
+    .trim()
+    .max(50, "Código muito longo")
+    .transform((v) => (v ? v.toUpperCase() : null)),
+  trackingUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === "" || /^https?:\/\/\S+$/.test(v), "Link inválido (comece com https://)")
+    .transform((v) => v || null),
+});
+
+export type TrackingInput = z.output<typeof trackingSchema>;
+
+/** Corrige o rastreio de um pedido já enviado (ou entregue). Não reenvia e-mail. */
+export async function updateTracking(orderId: string, tracking: TrackingInput): Promise<boolean> {
+  const updated = await db
+    .update(orders)
+    .set(tracking)
+    .where(and(eq(orders.id, orderId), inArray(orders.status, ["shipped", "delivered"])))
+    .returning({ id: orders.id });
+  return updated.length > 0;
 }
 
 /** Cancelado, mas com pagamento aprovado depois: precisa de reativação ou estorno. */

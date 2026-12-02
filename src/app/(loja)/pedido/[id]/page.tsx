@@ -72,6 +72,28 @@ export default async function OrderPage({ params, searchParams }: Props) {
         )}
       </Alert>
 
+      {(order.status === "shipped" || order.status === "delivered") && (order.trackingCode || order.trackingUrl) && (
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Rastreio da entrega</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-3 text-sm">
+            {order.trackingCode && (
+              <p>
+                Código: <span className="font-mono font-medium">{order.trackingCode}</span>
+              </p>
+            )}
+            {order.trackingUrl && (
+              <Button asChild size="sm">
+                <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">
+                  Rastrear entrega
+                </a>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Itens</CardTitle>

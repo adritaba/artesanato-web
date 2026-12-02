@@ -1,8 +1,9 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { db } from "@/db";
 import { products } from "@/db/schema";
+import { coverUrlSql } from "@/lib/product-cover";
 
 // Carrinho anônimo guardado em cookie httpOnly. Ele só guarda IDs e quantidades:
 // preço e estoque são sempre lidos do banco, então não precisa de assinatura.
@@ -70,7 +71,7 @@ export async function getCartDetails(): Promise<{ lines: CartLine[]; subtotalCen
   if (items.length === 0) return { lines: [], subtotalCents: 0 };
 
   const rows = await db
-    .select()
+    .select({ ...getTableColumns(products), coverUrl: coverUrlSql })
     .from(products)
     .where(
       and(
@@ -92,7 +93,7 @@ export async function getCartDetails(): Promise<{ lines: CartLine[]; subtotalCen
         productId: p.id,
         slug: p.slug,
         name: p.name,
-        imageUrl: p.imageUrl,
+        imageUrl: p.coverUrl,
         unitPriceCents: p.priceCents,
         quantity,
         requestedQuantity: item.quantity,

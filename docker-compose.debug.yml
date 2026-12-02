@@ -21,4 +21,6 @@ services:
       # node_modules NÃO é espelhado: o do Windows tem binários incompatíveis com o Linux do container.
       - ./src:/app/src
       - ./public:/app/public
+      # Fotos enviadas pelo painel ficam na pasta uploads/ do projeto (fora do Git).
+      - ./uploads:/app/uploads
       - ./.next-docker:/app/.next-docker

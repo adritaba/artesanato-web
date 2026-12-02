@@ -31,7 +31,6 @@ export const products = pgTable(
     priceCents: integer("price_cents").notNull(),
     // Peças artesanais costumam ser únicas: o padrão é 1 em estoque.
     stock: integer("stock").notNull().default(1),
-    imageUrl: text("image_url"),
     active: boolean("active").notNull().default(true),
     ...timestamps,
   },
@@ -39,6 +38,24 @@ export const products = pgTable(
     check("products_stock_non_negative", sql`${t.stock} >= 0`),
     check("products_price_positive", sql`${t.priceCents} > 0`),
   ],
+);
+
+/** Fotos do produto. A de menor `position` é a capa (vitrine, carrinho, redes sociais). */
+export const productImages = pgTable(
+  "product_images",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    // Endereço público da imagem (ex.: /uploads/products/12/abc.webp ou uma URL externa).
+    url: text("url").notNull(),
+    // Chave no armazenamento (src/lib/storage.ts); null para URLs externas, que não são apagadas.
+    storageKey: text("storage_key"),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("product_images_product_idx").on(t.productId, t.position)],
 );
 
 export const orderStatus = pgEnum("order_status", [
@@ -72,6 +89,9 @@ export const orders = pgTable(
     totalCents: integer("total_cents").notNull(),
     mpPreferenceId: text("mp_preference_id"),
     mpPaymentId: text("mp_payment_id").unique(),
+    // Rastreio da entrega, preenchido ao marcar como enviado.
+    trackingCode: text("tracking_code"),
+    trackingUrl: text("tracking_url"),
     // LGPD: registro do consentimento com a política de privacidade.
     privacyConsentAt: timestamp("privacy_consent_at", { withTimezone: true }).notNull(),
     ...timestamps,
@@ -96,6 +116,16 @@ export const orderItems = pgTable(
   },
   (t) => [index("order_items_order_idx").on(t.orderId)],
 );
+
+/**
+ * Contadores do limite de requisições (src/lib/rate-limit.ts), em janela fixa.
+ * Ficam no Postgres para valer com mais de uma instância do app e sobreviver a reinícios.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
+});
 
 // ---------------------------------------------------------------------------
 // Login do painel (Better Auth). Nomes de tabelas e campos seguem o padrão da

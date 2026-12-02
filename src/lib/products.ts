@@ -1,7 +1,8 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { products, type Product } from "@/db/schema";
+import { coverUrlSql } from "@/lib/product-cover";
 
 /** "1.234,56", "189,90", "189.90" ou "189" → centavos. null se inválido. */
 export function parsePriceToCents(raw: string): number | null {
@@ -48,11 +49,6 @@ export const productFormSchema = z.object({
       return cents;
     }),
   stock: z.coerce.number().int("Estoque deve ser inteiro").min(0, "Estoque não pode ser negativo").max(9999),
-  imageUrl: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^https?:\/\/\S+$/.test(v), "URL inválida (comece com http:// ou https://)")
-    .transform((v) => v || null),
   active: z
     .string()
     .optional()
@@ -87,7 +83,6 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       description: input.description,
       priceCents: input.price,
       stock: input.stock,
-      imageUrl: input.imageUrl,
       active: input.active,
     })
     .returning();
@@ -109,7 +104,6 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
       description: input.description,
       priceCents: input.price,
       stock: input.stock,
-      imageUrl: input.imageUrl,
       active: input.active,
     })
     .where(eq(products.id, id))
@@ -117,8 +111,23 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
   return updated ?? null;
 }
 
-export async function listAllProducts(): Promise<Product[]> {
-  return db.select().from(products).orderBy(asc(products.name));
+export type ProductWithCover = Product & { coverUrl: string | null };
+
+/** Todos os produtos (painel), com a URL da capa. */
+export async function listAllProducts(): Promise<ProductWithCover[]> {
+  return db
+    .select({ ...getTableColumns(products), coverUrl: coverUrlSql })
+    .from(products)
+    .orderBy(asc(products.name));
+}
+
+/** Produtos ativos (vitrine), com a URL da capa. */
+export async function listActiveProducts(): Promise<ProductWithCover[]> {
+  return db
+    .select({ ...getTableColumns(products), coverUrl: coverUrlSql })
+    .from(products)
+    .where(eq(products.active, true))
+    .orderBy(asc(products.name));
 }
 
 export async function getProductById(id: number): Promise<Product | null> {

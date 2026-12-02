@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addToCart } from "@/app/(loja)/carrinho/actions";
-import { ProductImage } from "@/components/product-image";
+import { ProductGallery } from "@/components/product-gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { formatBRL } from "@/lib/format";
+import { appUrl } from "@/lib/env";
+import { listProductImages } from "@/lib/product-cover";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -25,10 +27,11 @@ const getProduct = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
+  const [cover] = await listProductImages(product.id);
   return {
     title: product.name,
     description: product.description.slice(0, 160),
-    openGraph: product.imageUrl ? { images: [product.imageUrl] } : undefined,
+    openGraph: cover ? { images: [cover.url.startsWith("/") ? appUrl(cover.url) : cover.url] } : undefined,
   };
 }
 
@@ -37,10 +40,11 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const soldOut = product.stock === 0;
+  const images = await listProductImages(product.id);
 
   return (
     <article className="grid gap-8 md:grid-cols-2">
-      <ProductImage name={product.name} imageUrl={product.imageUrl} className="rounded-xl" />
+      <ProductGallery name={product.name} images={images.map((i) => ({ id: i.id, url: i.url }))} />
       <div className="space-y-4">
         <h1 className="font-serif text-3xl">{product.name}</h1>
         <p className="text-2xl text-clay-700">{formatBRL(product.priceCents)}</p>
