@@ -1,6 +1,7 @@
-# Ambiente local completo (app + Postgres), para quando o Docker estiver instalado.
-# Uso: docker compose up --build
-# Depois, com DATABASE_URL apontando para localhost:5432, rode pnpm db:migrate e pnpm db:seed.
+# Ambiente local completo (Postgres + migrações/seed + app).
+# Uso: docker compose up --build   ->  http://localhost:3000
+# O serviço `migrate` aplica ./drizzle e cadastra os produtos de exemplo antes do app subir.
+# MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET e APP_URL são lidos do .env (o DATABASE_URL do .env é ignorado aqui).
 services:
   db:
     image: postgres:17-alpine
@@ -13,20 +14,31 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U artesanato"]
+      test: ["CMD-SHELL", "pg_isready -U artesanato -d artesanato"]
       interval: 5s
       retries: 10
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://artesanato:artesanato@db:5432/artesanato
+    restart: "no"
 
   app:
     build: .
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "3000:3000"
     environment:
       DATABASE_URL: postgresql://artesanato:artesanato@db:5432/artesanato
-      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:?defina MP_ACCESS_TOKEN no .env}
       MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
       APP_URL: ${APP_URL:-http://localhost:3000}
 

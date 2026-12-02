@@ -6,7 +6,8 @@ WORKDIR /app
 
 # 1) Dependências
 FROM base AS deps
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml traz overrides/allowBuilds; sem ele o --frozen-lockfile falha.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # 2) Build (gera .next/standalone; não precisa de segredos)
@@ -15,6 +16,14 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
+
+# 2b) Migrações + seed (usado pelo serviço `migrate` do docker-compose)
+FROM base AS migrate
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json drizzle.config.ts ./
+COPY drizzle ./drizzle
+COPY src/db ./src/db
+CMD ["sh", "-c", "pnpm exec drizzle-kit migrate && pnpm exec tsx src/db/seed.ts"]
 
 # 3) Runtime mínimo
 FROM node:22-alpine AS runner

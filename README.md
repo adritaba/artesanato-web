@@ -54,7 +54,8 @@ pnpm dev                      # http://localhost:3000
 ## Docker / deploy
 
 - `Dockerfile` multi-stage com saída `standalone`. Não precisa de segredos para o build.
-- `docker-compose.yml` sobe app + Postgres 17 localmente (requer Docker).
+- `docker-compose.yml` sobe Postgres 17, aplica as migrações e o seed (serviço `migrate`) e sobe o app: `docker compose up --build` → http://localhost:3000. Requer `MP_ACCESS_TOKEN` no `.env`. Para zerar o banco local: `docker compose down -v`.
+- No Windows, o Docker Desktop precisa do WSL2: `wsl --install` em terminal **como administrador**, reinicie e abra o Docker Desktop antes de usar o `docker`.
 - Produção (Fly.io + Neon): `fly launch` e depois `fly secrets set DATABASE_URL=... MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=... APP_URL=https://...`. Rode `pnpm db:migrate` com a URL de produção antes do deploy.
 
 ## Próximos passos
