@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCartDetails } from "@/lib/cart";
 import { formatBRL } from "@/lib/format";
 import { CheckoutForm } from "./checkout-form";
@@ -18,19 +19,23 @@ export default async function CheckoutPage() {
         <CheckoutForm subtotalCents={subtotalCents} />
       </section>
 
-      <aside className="h-fit space-y-3 rounded-lg border border-sand-200 bg-white p-4">
-        <h2 className="font-medium">Resumo</h2>
-        <ul className="space-y-2 text-sm">
-          {available.map((l) => (
-            <li key={l.productId} className="flex justify-between gap-2">
-              <span>
-                {l.quantity}× {l.name}
-              </span>
-              <span>{formatBRL(l.lineTotalCents)}</span>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      <Card className="h-fit">
+        <CardHeader>
+          <CardTitle>Resumo</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2 text-sm">
+            {available.map((l) => (
+              <li key={l.productId} className="flex justify-between gap-2">
+                <span>
+                  {l.quantity}× {l.name}
+                </span>
+                <span>{formatBRL(l.lineTotalCents)}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -1,17 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { orderStatus } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/format";
 import { advanceOrderStatus, cancelPendingOrder } from "@/lib/orders";
+import { reactivatePaidAfterCancel } from "@/lib/payments";
 
 function readOrderId(formData: FormData): string | null {
   const id = String(formData.get("orderId") ?? "");
   return isUuid(id) ? id : null;
 }
 
-/** Avança o pedido para a próxima etapa (pago → em produção → enviado → entregue). */
+function refresh(orderId: string) {
+  revalidatePath(`/admin/pedidos/${orderId}`);
+  revalidatePath("/admin/pedidos");
+  revalidatePath("/admin");
+}
+
+/** Avança o pedido para a próxima etapa (pago → em produção → enviado → entregue). Avisa o cliente por e-mail. */
 export async function advanceStatus(formData: FormData): Promise<void> {
   const { user } = await requireAdmin();
   const orderId = readOrderId(formData);
@@ -20,8 +28,7 @@ export async function advanceStatus(formData: FormData): Promise<void> {
 
   const changed = await advanceOrderStatus(orderId, from);
   if (changed) console.info(`Pedido ${orderId}: ${from} → próximo status por ${user.email}`);
-  revalidatePath(`/admin/pedidos/${orderId}`);
-  revalidatePath("/admin/pedidos");
+  refresh(orderId);
 }
 
 /** Cancela um pedido ainda não pago e devolve as peças ao estoque. */
@@ -32,6 +39,21 @@ export async function cancelOrder(formData: FormData): Promise<void> {
 
   await cancelPendingOrder(orderId); // só age se o pedido ainda estiver em pending_payment
   console.info(`Pedido ${orderId}: cancelado manualmente por ${user.email}`);
-  revalidatePath(`/admin/pedidos/${orderId}`);
-  revalidatePath("/admin/pedidos");
+  refresh(orderId);
+}
+
+/** Reativa um pedido cancelado que foi pago depois (reserva o estoque de novo e marca como pago). */
+export async function reactivateOrder(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin();
+  const orderId = readOrderId(formData);
+  if (!orderId) return;
+
+  const result = await reactivatePaidAfterCancel(orderId);
+  refresh(orderId);
+  if (result.ok) {
+    console.info(`Pedido ${orderId}: reativado por ${user.email}`);
+    redirect(`/admin/pedidos/${orderId}?reativado=1`);
+  }
+  const query = new URLSearchParams({ erro: result.reason, ...(result.detail ? { detalhe: result.detail } : {}) });
+  redirect(`/admin/pedidos/${orderId}?${query}`);
 }

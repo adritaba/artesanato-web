@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth";
 import { centsToInput, getProductById } from "@/lib/products";
 import { ProductForm } from "../product-form";
@@ -25,15 +27,17 @@ export default async function EditProductPage({ params, searchParams }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-serif text-3xl">{product.name}</h1>
         {product.active && (
-          <Link href={`/produtos/${product.slug}`} target="_blank" className="btn-ghost">
-            Ver na loja
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={`/produtos/${product.slug}`} target="_blank">
+              Ver na loja
+            </Link>
+          </Button>
         )}
       </div>
       {created && (
-        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
-          Produto cadastrado.
-        </p>
+        <Alert>
+          <AlertDescription>Produto cadastrado.</AlertDescription>
+        </Alert>
       )}
       <ProductForm
         initial={{

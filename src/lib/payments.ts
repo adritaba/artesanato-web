@@ -3,7 +3,35 @@ import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { isUuid } from "@/lib/format";
 import { getPayment, PREFERENCE_TTL_MINUTES, searchPaymentsByOrder } from "@/lib/mercadopago";
-import { applyPaymentStatus, cancelPendingOrder } from "@/lib/orders";
+import { applyPaymentStatus, cancelPendingOrder, OutOfStockError, reactivateCanceledOrder } from "@/lib/orders";
+
+export type ReactivateResult =
+  | { ok: true }
+  | { ok: false; reason: "not-eligible" | "payment-not-approved" | "out-of-stock"; detail?: string };
+
+/**
+ * Reativa um pedido cancelado que recebeu pagamento depois do cancelamento (painel).
+ * Confere de novo no Mercado Pago: o pagamento precisa estar aprovado, ser deste pedido e
+ * cobrir o total. Só então reserva o estoque e marca como pago.
+ */
+export async function reactivatePaidAfterCancel(orderId: string): Promise<ReactivateResult> {
+  const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
+  if (!order || order.status !== "canceled" || !order.mpPaymentId) return { ok: false, reason: "not-eligible" };
+
+  const payment = await getPayment(order.mpPaymentId);
+  const amountCents = Math.round((payment.transaction_amount ?? 0) * 100);
+  if (payment.status !== "approved" || payment.external_reference !== order.id || amountCents < order.totalCents) {
+    return { ok: false, reason: "payment-not-approved", detail: payment.status ?? undefined };
+  }
+
+  try {
+    await reactivateCanceledOrder(order.id, order.mpPaymentId);
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof OutOfStockError) return { ok: false, reason: "out-of-stock", detail: err.productName };
+    throw err;
+  }
+}
 
 /**
  * Busca o pagamento na API do Mercado Pago e atualiza o pedido correspondente.

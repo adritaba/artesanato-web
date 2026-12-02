@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminSession } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
@@ -10,13 +11,15 @@ export default async function LoginPage() {
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm space-y-6 rounded-lg border border-sand-200 bg-white p-6">
-        <div>
-          <p className="font-serif text-2xl text-clay-700">Ateliê</p>
-          <h1 className="text-lg font-medium">Painel de administração</h1>
-        </div>
-        <LoginForm />
-      </div>
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle className="font-serif text-2xl text-clay-700">Ateliê</CardTitle>
+          <CardDescription>Painel de administração</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LoginForm />
+        </CardContent>
+      </Card>
     </div>
   );
 }

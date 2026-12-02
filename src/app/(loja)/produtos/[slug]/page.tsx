@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addToCart } from "@/app/(loja)/carrinho/actions";
 import { ProductImage } from "@/components/product-image";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { formatBRL } from "@/lib/format";
@@ -36,36 +40,34 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <article className="grid gap-8 md:grid-cols-2">
-      <ProductImage name={product.name} imageUrl={product.imageUrl} className="rounded-lg" />
-
+      <ProductImage name={product.name} imageUrl={product.imageUrl} className="rounded-xl" />
       <div className="space-y-4">
         <h1 className="font-serif text-3xl">{product.name}</h1>
         <p className="text-2xl text-clay-700">{formatBRL(product.priceCents)}</p>
-        <p className="whitespace-pre-line text-ink/80">{product.description}</p>
-        <p className="text-sm text-ink/60">
-          {soldOut
-            ? "Esgotado"
-            : product.stock === 1
-              ? "Peça única"
-              : `${product.stock} disponíveis`}
-        </p>
+        <p className="whitespace-pre-line text-foreground/80">{product.description}</p>
+        <Badge variant="secondary">
+          {soldOut ? "Esgotado" : product.stock === 1 ? "Peça única" : `${product.stock} disponíveis`}
+        </Badge>
 
-        <form action={addToCart} className="flex items-center gap-3">
+        <form action={addToCart} className="flex items-end gap-3 pt-2">
           <input type="hidden" name="productId" value={product.id} />
           {product.stock > 1 && (
-            <input
-              type="number"
-              name="quantity"
-              min={1}
-              max={product.stock}
-              defaultValue={1}
-              aria-label="Quantidade"
-              className="input w-20"
-            />
+            <div className="space-y-2">
+              <Label htmlFor="quantity">Quantidade</Label>
+              <Input
+                id="quantity"
+                type="number"
+                name="quantity"
+                min={1}
+                max={product.stock}
+                defaultValue={1}
+                className="h-9 w-20"
+              />
+            </div>
           )}
-          <button type="submit" className="btn" disabled={soldOut}>
+          <Button type="submit" size="lg" disabled={soldOut}>
             {soldOut ? "Esgotado" : "Adicionar ao carrinho"}
-          </button>
+          </Button>
         </form>
       </div>
     </article>

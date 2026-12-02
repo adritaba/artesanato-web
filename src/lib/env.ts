@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/** Trata "" (comum no .env) como "não definido". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL é obrigatória"),
   MP_ACCESS_TOKEN: z.string().min(1, "MP_ACCESS_TOKEN é obrigatória"),
@@ -13,6 +17,13 @@ const envSchema = z.object({
     z.string().min(16, "CRON_SECRET deve ter ao menos 16 caracteres").optional(),
   ),
   APP_URL: z.url().default("http://localhost:3000"),
+  // E-mails aos clientes (Resend). Sem a chave, os e-mails só aparecem no log do servidor.
+  RESEND_API_KEY: optional(z.string().startsWith("re_", "RESEND_API_KEY deve começar com re_")),
+  // Remetente. O de teste do Resend só entrega para o e-mail da própria conta Resend;
+  // em produção, use um endereço do domínio verificado (ex.: Ateliê <pedidos@sualoja.com.br>).
+  EMAIL_FROM: z.string().default("Ateliê <onboarding@resend.dev>"),
+  // Só para dev: manda TODOS os e-mails para este endereço (o destinatário original vai no assunto).
+  EMAIL_OVERRIDE_TO: optional(z.email("EMAIL_OVERRIDE_TO deve ser um e-mail")),
 });
 
 export type Env = z.infer<typeof envSchema>;

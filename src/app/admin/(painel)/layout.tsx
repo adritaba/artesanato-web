@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth";
 import { logout } from "./actions";
 
@@ -16,27 +17,29 @@ export default async function PanelLayout({ children }: { children: React.ReactN
 
   return (
     <>
-      <header className="border-b border-sand-200 bg-white">
+      <header className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/admin" className="font-serif text-xl text-clay-700">
-            Ateliê <span className="text-sm text-ink/60">painel</span>
+            Ateliê <span className="text-sm text-muted-foreground">painel</span>
           </Link>
-          <nav className="flex flex-wrap gap-1 text-sm">
+          <nav className="flex flex-wrap gap-1">
             {NAV.map((item) => (
-              <Link key={item.href} href={item.href} className="btn-ghost">
-                {item.label}
-              </Link>
+              <Button key={item.href} asChild variant="ghost">
+                <Link href={item.href}>{item.label}</Link>
+              </Button>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <Link href="/" className="text-ink/60 hover:underline" target="_blank">
-              Ver loja
-            </Link>
-            <span className="text-ink/70">{user.name}</span>
+          <div className="ml-auto flex items-center gap-2 text-sm">
+            <Button asChild variant="link">
+              <Link href="/" target="_blank">
+                Ver loja
+              </Link>
+            </Button>
+            <span className="text-muted-foreground">{user.name}</span>
             <form action={logout}>
-              <button type="submit" className="btn-ghost">
+              <Button type="submit" variant="outline">
                 Sair
-              </button>
+              </Button>
             </form>
           </div>
         </div>

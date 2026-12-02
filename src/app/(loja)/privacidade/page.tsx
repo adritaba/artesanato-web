@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-2xl space-y-4 leading-relaxed">
       <h1 className="font-serif text-3xl">Política de privacidade</h1>
-      <p className="text-sm text-ink/60">Última atualização: [data]</p>
+      <p className="text-sm text-muted-foreground">Última atualização: [data]</p>
 
       <h2 className="pt-2 text-xl font-medium">Quais dados coletamos</h2>
       <p>

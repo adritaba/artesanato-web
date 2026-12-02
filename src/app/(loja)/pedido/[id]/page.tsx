@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { formatBRL, isUuid, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getOrderWithItems } from "@/lib/orders";
 import { syncPayment } from "@/lib/payments";
@@ -30,48 +34,62 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const data = await getOrderWithItems(id);
   if (!data) notFound();
   const { order, items } = data;
+  const paidAfterCancel = order.status === "canceled" && !!order.mpPaymentId;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="font-serif text-3xl">Pedido recebido</h1>
-        <p className="text-sm text-ink/60">Nº {order.id}</p>
+        <p className="text-sm text-muted-foreground">Nº {order.id}</p>
       </div>
 
-      <p className="rounded-md bg-sand-100 p-4">
-        Status: <strong>{ORDER_STATUS_LABEL[order.status]}</strong>
-        {order.status === "pending_payment" &&
-          " — se você pagou com Pix ou boleto, a confirmação pode levar alguns minutos."}
-      </p>
+      <Alert variant={order.status === "canceled" && !paidAfterCancel ? "destructive" : "default"}>
+        <AlertTitle>Status: {ORDER_STATUS_LABEL[order.status]}</AlertTitle>
+        {order.status === "pending_payment" && (
+          <AlertDescription>Se você pagou com Pix ou boleto, a confirmação pode levar alguns minutos.</AlertDescription>
+        )}
+        {paidAfterCancel && (
+          <AlertDescription>
+            Recebemos o seu pagamento depois que o pedido expirou. Vamos verificar a disponibilidade das peças e entrar
+            em contato por e-mail.
+          </AlertDescription>
+        )}
+      </Alert>
 
-      <ul className="divide-y divide-sand-200 rounded-lg border border-sand-200 bg-white text-sm">
-        {items.map((i) => (
-          <li key={i.id} className="flex justify-between p-3">
-            <span>
-              {i.quantity}× {i.productName}
-            </span>
-            <span>{formatBRL(i.unitPriceCents * i.quantity)}</span>
-          </li>
-        ))}
-        <li className="flex justify-between p-3">
-          <span>Frete ({order.shippingState})</span>
-          <span>{formatBRL(order.shippingCents)}</span>
-        </li>
-        <li className="flex justify-between p-3 font-medium">
-          <span>Total</span>
-          <span>{formatBRL(order.totalCents)}</span>
-        </li>
-      </ul>
+      <Card>
+        <CardHeader>
+          <CardTitle>Itens</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {items.map((i) => (
+            <p key={i.id} className="flex justify-between">
+              <span>
+                {i.quantity}× {i.productName}
+              </span>
+              <span>{formatBRL(i.unitPriceCents * i.quantity)}</span>
+            </p>
+          ))}
+          <p className="flex justify-between">
+            <span>Frete ({order.shippingState})</span>
+            <span>{formatBRL(order.shippingCents)}</span>
+          </p>
+          <Separator />
+          <p className="flex justify-between text-base font-medium">
+            <span>Total</span>
+            <span>{formatBRL(order.totalCents)}</span>
+          </p>
+        </CardContent>
+      </Card>
 
-      <p className="text-sm text-ink/70">
+      <p className="text-sm text-muted-foreground">
         Entrega em: {order.shippingStreet}, {order.shippingNumber}
         {order.shippingComplement ? ` — ${order.shippingComplement}` : ""}, {order.shippingDistrict},{" "}
         {order.shippingCity}/{order.shippingState}, CEP {order.shippingZip}
       </p>
 
-      <Link href="/" className="btn-ghost">
-        ← Voltar à loja
-      </Link>
+      <Button asChild variant="ghost">
+        <Link href="/">← Voltar à loja</Link>
+      </Button>
     </div>
   );
 }

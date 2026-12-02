@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, products, type Order, type OrderStatus } from "@/db/schema";
+import { notifyOrderStatus } from "@/lib/order-emails";
 import { shippingCostCents } from "@/lib/shipping";
 
 export class OutOfStockError extends Error {
@@ -131,7 +132,7 @@ export async function applyPaymentStatus(params: {
   status: string;
   amountCents: number;
 }): Promise<OrderStatus | null> {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx): Promise<{ status: OrderStatus; becamePaid?: boolean } | null> => {
     const [order] = await tx
       .select()
       .from(orders)
@@ -139,36 +140,68 @@ export async function applyPaymentStatus(params: {
       .for("update");
     if (!order) return null;
     if (order.status === "canceled" && params.status === "approved") {
-      // Pago depois de expirado: as peças podem já ter sido vendidas. Exige ação manual
-      // (reativar o pedido se houver estoque, ou estornar no painel do MP).
+      // Pago depois de expirado: as peças podem já ter sido vendidas. Guarda o pagamento no
+      // pedido para o painel mostrá-lo como "requer atenção" (reativar ou estornar no MP).
+      if (!order.mpPaymentId) {
+        await tx.update(orders).set({ mpPaymentId: params.paymentId }).where(eq(orders.id, order.id));
+      }
       console.error(
-        `ATENÇÃO: pagamento ${params.paymentId} aprovado para o pedido cancelado ${order.id}. Verifique estoque ou estorne.`,
+        `ATENÇÃO: pagamento ${params.paymentId} aprovado para o pedido cancelado ${order.id}. Reative no painel ou estorne.`,
       );
-      return order.status;
+      return { status: order.status };
     }
-    if (order.status !== "pending_payment") return order.status;
+    if (order.status !== "pending_payment") return { status: order.status };
 
     if (params.status === "approved") {
       if (params.amountCents < order.totalCents) {
         console.error(
           `Pagamento ${params.paymentId} com valor ${params.amountCents} menor que o pedido ${order.id} (${order.totalCents}).`,
         );
-        return order.status;
+        return { status: order.status };
       }
       await tx
         .update(orders)
         .set({ status: "paid", mpPaymentId: params.paymentId })
         .where(eq(orders.id, order.id));
-      return "paid";
+      return { status: "paid", becamePaid: true };
     }
 
     if (params.status === "cancelled") {
       await cancelAndRestock(tx, order.id);
-      return "canceled";
+      return { status: "canceled" };
     }
 
-    return order.status;
+    return { status: order.status };
   });
+
+  // Depois do commit: um webhook repetido não passa por aqui de novo (o pedido já saiu de pending).
+  if (result?.becamePaid) await notifyOrderStatus(params.orderId, "paid");
+  return result?.status ?? null;
+}
+
+/**
+ * Reativa um pedido cancelado que recebeu pagamento aprovado depois do cancelamento.
+ * Reserva o estoque de novo (mesma regra do checkout: só se houver peça disponível) e
+ * marca como pago, tudo na mesma transação. Quem chama deve ter conferido o pagamento no MP.
+ */
+export async function reactivateCanceledOrder(orderId: string, paymentId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (!order || order.status !== "canceled") throw new Error("O pedido não está cancelado.");
+
+    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    for (const item of items.sort((a, b) => a.productId - b.productId)) {
+      const [row] = await tx
+        .update(products)
+        .set({ stock: sql`${products.stock} - ${item.quantity}` })
+        .where(and(eq(products.id, item.productId), gte(products.stock, item.quantity)))
+        .returning({ id: products.id });
+      if (!row) throw new OutOfStockError(item.productName); // rollback
+    }
+
+    await tx.update(orders).set({ status: "paid", mpPaymentId: paymentId }).where(eq(orders.id, orderId));
+  });
+  await notifyOrderStatus(orderId, "paid");
 }
 
 /** Cancela um pedido pendente e devolve as peças ao estoque. */
@@ -220,14 +253,20 @@ export async function advanceOrderStatus(orderId: string, from: OrderStatus): Pr
     .set({ status: to })
     .where(and(eq(orders.id, orderId), eq(orders.status, from)))
     .returning({ id: orders.id });
-  return updated.length > 0;
+  if (updated.length === 0) return false;
+  await notifyOrderStatus(orderId, to);
+  return true;
 }
 
-export async function listOrders(filter?: { status?: OrderStatus; limit?: number }) {
+/** Cancelado, mas com pagamento aprovado depois: precisa de reativação ou estorno. */
+const paidAfterCancel = and(eq(orders.status, "canceled"), isNotNull(orders.mpPaymentId));
+
+export async function listOrders(filter?: { status?: OrderStatus; needsAttention?: boolean; limit?: number }) {
   return db
     .select({
       id: orders.id,
       status: orders.status,
+      mpPaymentId: orders.mpPaymentId,
       customerName: orders.customerName,
       shippingCity: orders.shippingCity,
       shippingState: orders.shippingState,
@@ -235,7 +274,7 @@ export async function listOrders(filter?: { status?: OrderStatus; limit?: number
       createdAt: orders.createdAt,
     })
     .from(orders)
-    .where(filter?.status ? eq(orders.status, filter.status) : undefined)
+    .where(filter?.needsAttention ? paidAfterCancel : filter?.status ? eq(orders.status, filter.status) : undefined)
     .orderBy(desc(orders.createdAt))
     .limit(filter?.limit ?? 100);
 }
@@ -254,6 +293,8 @@ export async function getDashboardStats(now = new Date()) {
     .groupBy(orders.status);
   const countOf = (s: OrderStatus) => byStatus.find((r) => r.status === s)?.total ?? 0;
 
+  const [attention] = await db.select({ total: sql<number>`count(*)::int` }).from(orders).where(paidAfterCancel);
+
   const [month] = await db
     .select({
       orders: sql<number>`count(*)::int`,
@@ -270,6 +311,7 @@ export async function getDashboardStats(now = new Date()) {
     .from(products);
 
   return {
+    needsAttention: attention.total,
     toProduce: countOf("paid"),
     inProduction: countOf("in_production"),
     shipped: countOf("shipped"),

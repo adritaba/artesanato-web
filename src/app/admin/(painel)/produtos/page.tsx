@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdmin } from "@/lib/auth";
 import { formatBRL } from "@/lib/format";
 import { listAllProducts } from "@/lib/products";
@@ -14,50 +18,52 @@ export default async function AdminProductsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-serif text-3xl">Produtos</h1>
-        <Link href="/admin/produtos/novo" className="btn">
-          Novo produto
-        </Link>
+        <Button asChild>
+          <Link href="/admin/produtos/novo">Novo produto</Link>
+        </Button>
       </div>
 
       {items.length === 0 ? (
-        <p className="text-ink/70">Nenhum produto cadastrado.</p>
+        <p className="text-muted-foreground">Nenhum produto cadastrado.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-sand-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-sand-100 text-ink/70">
-              <tr>
-                <th className="px-4 py-2 font-medium">Produto</th>
-                <th className="px-4 py-2 text-right font-medium">Preço</th>
-                <th className="px-4 py-2 text-right font-medium">Estoque</th>
-                <th className="px-4 py-2 font-medium">Situação</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-sand-200">
+        <Card className="py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Produto</TableHead>
+                <TableHead className="text-right">Preço</TableHead>
+                <TableHead className="text-right">Estoque</TableHead>
+                <TableHead>Situação</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((p) => (
-                <tr key={p.id} className="hover:bg-sand-50">
-                  <td className="px-4 py-2">
+                <TableRow key={p.id}>
+                  <TableCell>
                     <Link href={`/admin/produtos/${p.id}`} className="text-clay-700 hover:underline">
                       {p.name}
                     </Link>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2 text-right">{formatBRL(p.priceCents)}</td>
-                  <td className={`px-4 py-2 text-right ${p.stock === 0 ? "text-red-700" : ""}`}>{p.stock}</td>
-                  <td className="px-4 py-2">
-                    {p.active ? (
-                      p.stock === 0 ? (
-                        <span className="text-amber-800">Na loja, esgotado</span>
-                      ) : (
-                        <span className="text-green-800">Na loja</span>
-                      )
+                  </TableCell>
+                  <TableCell className="text-right">{formatBRL(p.priceCents)}</TableCell>
+                  <TableCell className={p.stock === 0 ? "text-right text-destructive" : "text-right"}>{p.stock}</TableCell>
+                  <TableCell>
+                    {!p.active ? (
+                      <Badge variant="outline">Inativo</Badge>
+                    ) : p.stock === 0 ? (
+                      <Badge variant="secondary" className="bg-amber-100 text-amber-900">
+                        Na loja, esgotado
+                      </Badge>
                     ) : (
-                      <span className="text-ink/60">Inativo</span>
+                      <Badge variant="secondary" className="bg-green-100 text-green-900">
+                        Na loja
+                      </Badge>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </div>
   );

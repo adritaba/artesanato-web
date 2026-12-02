@@ -1,6 +1,22 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { addAdmin, removeAdmin, type NewAdminState, type RemoveAdminState } from "./actions";
 
 export function NewAdminForm() {
@@ -8,68 +24,89 @@ export function NewAdminForm() {
   const fe = state.fieldErrors;
 
   return (
-    // key: limpa os campos depois de criar com sucesso
-    <form key={state.created} action={formAction} className="space-y-4 rounded-lg border border-sand-200 bg-white p-5">
-      <h2 className="font-medium">Novo administrador</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block space-y-1 text-sm">
-          <span>Nome</span>
-          <input name="name" required className="input" aria-invalid={!!fe?.name} />
-          {fe?.name && <span className="text-red-700">{fe.name[0]}</span>}
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span>E-mail</span>
-          <input name="email" type="email" required className="input" aria-invalid={!!fe?.email} />
-          {fe?.email && <span className="text-red-700">{fe.email[0]}</span>}
-        </label>
-      </div>
-      <label className="block space-y-1 text-sm">
-        <span>Senha inicial (mínimo 10 caracteres)</span>
-        <input
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          required
-          className="input"
-          aria-invalid={!!fe?.password}
-        />
-        {fe?.password && <span className="text-red-700">{fe.password[0]}</span>}
-        <span className="block text-xs text-ink/60">Passe a senha à pessoa por um canal seguro.</span>
-      </label>
-      {state.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {state.error}
-        </p>
-      )}
-      {state.created && (
-        <p role="status" className="text-sm text-green-800">
-          {state.created} já pode entrar no painel.
-        </p>
-      )}
-      <button type="submit" className="btn" disabled={pending}>
-        {pending ? "Criando…" : "Criar administrador"}
-      </button>
-    </form>
+    <Card>
+      {/* key: limpa os campos depois de criar com sucesso */}
+      <form key={state.created} action={formAction}>
+        <CardHeader>
+          <CardTitle>Novo administrador</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="admin-name">Nome</Label>
+              <Input id="admin-name" name="name" required aria-invalid={!!fe?.name} />
+              {fe?.name && <p className="text-sm text-destructive">{fe.name[0]}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">E-mail</Label>
+              <Input id="admin-email" name="email" type="email" required aria-invalid={!!fe?.email} />
+              {fe?.email && <p className="text-sm text-destructive">{fe.email[0]}</p>}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="admin-password">Senha inicial (mínimo 10 caracteres)</Label>
+            <Input
+              id="admin-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              required
+              aria-invalid={!!fe?.password}
+            />
+            {fe?.password && <p className="text-sm text-destructive">{fe.password[0]}</p>}
+            <p className="text-xs text-muted-foreground">Passe a senha à pessoa por um canal seguro.</p>
+          </div>
+          {state.error && (
+            <Alert variant="destructive">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          )}
+          {state.created && (
+            <Alert>
+              <AlertDescription>{state.created} já pode entrar no painel.</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+        <CardFooter className="mt-4">
+          <Button type="submit" disabled={pending}>
+            {pending ? "Criando…" : "Criar administrador"}
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
   );
 }
 
 export function RemoveAdminButton({ userId, name }: { userId: string; name: string }) {
   const [state, formAction, pending] = useActionState<RemoveAdminState, FormData>(removeAdmin, {});
+  const formRef = useRef<HTMLFormElement>(null);
 
   return (
-    <form
-      action={formAction}
-      onSubmit={(e) => {
-        if (!confirm(`Remover o acesso de ${name}?`)) e.preventDefault();
-      }}
-      className="flex items-center gap-2"
-    >
+    <form ref={formRef} action={formAction} className="flex items-center gap-2">
       <input type="hidden" name="userId" value={userId} />
-      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
-      <button type="submit" className="btn-ghost text-red-700" disabled={pending}>
-        Remover
-      </button>
+      {state.error && <span className="text-xs text-destructive">{state.error}</span>}
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button type="button" variant="destructive" size="sm" disabled={pending}>
+            Remover
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover {name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A pessoa perde o acesso ao painel imediatamente e as sessões abertas são encerradas.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => formRef.current?.requestSubmit()}>
+              Remover acesso
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   );
 }

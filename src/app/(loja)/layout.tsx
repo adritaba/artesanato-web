@@ -1,4 +1,7 @@
+import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cartCount } from "@/lib/cart";
 
 // Cabeçalho com carrinho e rodapé das páginas públicas da loja.
@@ -7,23 +10,27 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <>
-      <header className="border-b border-sand-200 bg-white/70">
+      <header className="border-b bg-card/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <Link href="/" className="font-serif text-2xl text-clay-700">
             Ateliê
           </Link>
-          <Link href="/carrinho" className="btn-ghost">
-            Carrinho{count > 0 ? ` (${count})` : ""}
-          </Link>
+          <Button asChild variant="ghost" size="lg">
+            <Link href="/carrinho" aria-label={count > 0 ? `Carrinho, ${count} item(ns)` : "Carrinho"}>
+              <ShoppingBag />
+              Carrinho
+              {count > 0 && <Badge className="ml-1">{count}</Badge>}
+            </Link>
+          </Button>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
 
-      <footer className="border-t border-sand-200 py-6 text-center text-sm text-ink/70">
-        <Link href="/privacidade" className="underline">
-          Política de privacidade
-        </Link>
+      <footer className="border-t py-6 text-center text-sm text-muted-foreground">
+        <Button asChild variant="link" className="text-muted-foreground">
+          <Link href="/privacidade">Política de privacidade</Link>
+        </Button>
       </footer>
     </>
   );

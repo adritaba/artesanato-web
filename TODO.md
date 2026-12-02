@@ -12,17 +12,16 @@ Recomendações de implementação, em ordem de prioridade. O funcionamento atua
   - Apontar o domínio (registro.br) para o Fly.
 - [ ] **Agendar a expiração de pedidos**: chamar `POST /api/cron/expire-orders` com `Authorization: Bearer $CRON_SECRET` a cada ~15 min (agendador do Fly, GitHub Actions ou similar).
 - [ ] **Mercado Pago em produção**: ativar as credenciais de produção da conta real, configurar o webhook no painel (modo produção) com `https://<domínio>/api/webhooks/mercadopago` e copiar a assinatura secreta para `MP_WEBHOOK_SECRET`.
+- [ ] **E-mails em produção**: registrar o domínio, verificá-lo no Resend (registros SPF/DKIM e, de preferência, DMARC), definir `RESEND_API_KEY` e `EMAIL_FROM` (ex.: `Ateliê <pedidos@sualoja.com.br>`) nos secrets e **não** definir `EMAIL_OVERRIDE_TO`.
 - [ ] **Revisar a política de privacidade** (`src/app/(loja)/privacidade/page.tsx`) com um profissional, incluindo a data de atualização.
 - [ ] **Proteger o branch `production` do Neon** quando o plano permitir (o plano atual não permite).
 
 ## 2. Funcionalidades
 
-- [ ] **E-mails** de confirmação do pedido, pagamento aprovado e envio (ex.: Resend).
+- [ ] **Código de rastreio**: campo no pedido (preenchido ao marcar como enviado) e link de rastreio no e-mail de envio.
 - [ ] **Fotos dos produtos**: upload para um armazenamento de arquivos (ex.: Cloudflare R2) e exibição com `next/image` (hoje o produto só tem um campo de URL).
 - [ ] **Frete real** por CEP e peso (Melhor Envio / Correios), substituindo a tabela fixa por UF.
 - [ ] **Painel: troca e redefinição de senha** dos administradores (hoje é preciso remover e recriar a conta).
-- [ ] **Painel: reativar pedido cancelado** que teve pagamento aprovado depois (hoje só há o alerta `ATENÇÃO` no log).
-- [ ] Componentes shadcn/ui (`pnpm dlx shadcn@latest init`) — opcional, para padronizar a interface.
 
 ## 3. Qualidade e operação
 

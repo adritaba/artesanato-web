@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { formatBRL } from "@/lib/format";
 import { getDashboardStats } from "@/lib/orders";
@@ -7,21 +9,20 @@ import { getDashboardStats } from "@/lib/orders";
 export const metadata: Metadata = { title: "Resumo" };
 
 function Stat({ label, value, href, hint }: { label: string; value: string | number; href?: string; hint?: string }) {
-  const body = (
-    <>
-      <p className="text-sm text-ink/70">{label}</p>
-      <p className="mt-1 text-3xl font-medium text-ink">{value}</p>
-      {hint && <p className="mt-1 text-xs text-ink/60">{hint}</p>}
-    </>
+  const card = (
+    <Card size="sm" className={href ? "h-full transition hover:shadow-md" : "h-full"}>
+      <CardHeader>
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-3xl font-medium">{value}</CardTitle>
+      </CardHeader>
+      {hint && (
+        <CardContent>
+          <p className="text-xs text-muted-foreground">{hint}</p>
+        </CardContent>
+      )}
+    </Card>
   );
-  const cls = "block rounded-lg border border-sand-200 bg-white p-4";
-  return href ? (
-    <Link href={href} className={`${cls} transition hover:shadow-md`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
+  return href ? <Link href={href}>{card}</Link> : card;
 }
 
 export default async function DashboardPage() {
@@ -31,6 +32,25 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <h1 className="font-serif text-3xl">Resumo</h1>
+
+      {s.needsAttention > 0 && (
+        <Alert variant="destructive">
+          <AlertTitle>
+            {s.needsAttention === 1
+              ? "1 pedido pago depois de cancelado"
+              : `${s.needsAttention} pedidos pagos depois de cancelados`}
+          </AlertTitle>
+          <AlertDescription>
+            <p>
+              O cliente pagou depois que o pedido expirou. Reative (se ainda houver as peças) ou estorne no Mercado
+              Pago.{" "}
+              <Link href="/admin/pedidos?atencao=1" className="font-medium underline">
+                Ver pedidos
+              </Link>
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <section className="space-y-3">
         <h2 className="font-medium">Pedidos para cuidar</h2>

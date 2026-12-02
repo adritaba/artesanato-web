@@ -16,11 +16,11 @@ export default async function HomePage() {
     <section className="space-y-6">
       <div>
         <h1 className="font-serif text-3xl">Peças feitas à mão</h1>
-        <p className="mt-1 text-ink/70">Cada peça é única. Quando acaba, acabou.</p>
+        <p className="mt-1 text-muted-foreground">Cada peça é única. Quando acaba, acabou.</p>
       </div>
 
       {items.length === 0 ? (
-        <p className="text-ink/70">Nenhum produto cadastrado ainda. Rode `pnpm db:seed`.</p>
+        <p className="text-muted-foreground">Nenhuma peça disponível no momento. Volte em breve!</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {items.map((p) => (
