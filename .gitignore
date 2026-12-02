@@ -14,6 +14,7 @@ next-env.d.ts
 
 # notas locais
 .hidden/
+docs/
 
 # misc
 .DS_Store
