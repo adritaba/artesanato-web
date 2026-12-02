@@ -8,6 +8,13 @@
       "when": 1796047821832,
       "tag": "0000_faithful_black_crow",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796215513396,
+      "tag": "0001_wise_hitman",
+      "breakpoints": true
     }
   ]
 }

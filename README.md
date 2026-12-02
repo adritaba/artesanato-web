@@ -17,10 +17,11 @@ Monólito **Next.js (App Router) + TypeScript**, **Tailwind**, **PostgreSQL (Neo
 
 ```powershell
 pnpm install
-Copy-Item .env.example .env   # preencha DATABASE_URL, DATABASE_URL_UNPOOLED e MP_ACCESS_TOKEN
+Copy-Item .env.example .env   # preencha DATABASE_URL, DATABASE_URL_UNPOOLED, MP_ACCESS_TOKEN e BETTER_AUTH_SECRET
 pnpm db:generate              # gera as migrações SQL em ./drizzle a partir de src/db/schema.ts
 pnpm db:migrate               # aplica no Neon
 pnpm db:seed                  # cadastra 8 peças de exemplo
+pnpm admin:create -- voce@exemplo.com "Seu Nome"   # primeiro acesso ao painel /admin (mostra a senha gerada)
 pnpm dev                      # http://localhost:3000
 ```
 
@@ -33,6 +34,7 @@ pnpm dev                      # http://localhost:3000
 | `pnpm db:generate` / `db:migrate` / `db:studio` | Drizzle Kit |
 | `pnpm db:seed` | Produtos de exemplo |
 | `pnpm test:stock` | Dois pedidos simultâneos para uma peça única: só um pode passar |
+| `pnpm admin:create -- email "Nome"` | Cria um administrador do painel (senha de `ADMIN_PASSWORD` ou gerada e exibida) |
 | `pnpm orders:expire` | Expira pedidos abandonados e devolve o estoque (`-- 0` para todos os pendentes) |
 
 ## Como funciona
@@ -46,6 +48,7 @@ pnpm dev                      # http://localhost:3000
 - **Status**: `pending_payment → paid → in_production → shipped → delivered` (ou `canceled`). Pagamento `cancelled` (Pix ou boleto expirado) devolve as peças ao estoque. Pagamento `rejected` não cancela, porque o comprador pode tentar outro meio.
 - **Expiração** (`expireStaleOrders` em `src/lib/payments.ts`): o link de pagamento fecha 60 min após o pedido; com 90 min, o pedido ainda pendente é verificado no MP. Pagamento aprovado → `paid` (recupera webhook perdido); Pix/boleto em aberto → mantém a reserva até o MP aprovar ou cancelar; sem pagamento → `canceled` e o estoque volta. Rode `pnpm orders:expire` ou chame `POST /api/cron/expire-orders` com `Authorization: Bearer $CRON_SECRET` a cada ~15 min.
 - **Frete**: tabela fixa por região (`src/lib/shipping.ts`).
+- **Painel** (`/admin`): login com Better Auth (e-mail e senha, tabelas `user`/`session`/`account`/`verification` no próprio Postgres; cadastro público desligado). Resumo do mês, pedidos (filtro por status, detalhe, avançar pago → em produção → enviado → entregue, cancelar pendente) e produtos (cadastrar, editar, ativar/desativar; produtos não são excluídos porque há pedidos ligados a eles). Requer `BETTER_AUTH_SECRET` (32+ caracteres, diferente em cada ambiente). O primeiro administrador é criado com `pnpm admin:create`; os demais, em `/admin/administradores`. Toda página e Server Action do painel chama `requireAdmin()` (`src/lib/auth.ts`).
 
 ### Testar o pagamento em dev
 
@@ -65,7 +68,7 @@ pnpm dev                      # http://localhost:3000
 
 - [x] Expirar pedidos `pending_payment` antigos e devolver o estoque
 - [ ] Agendar `POST /api/cron/expire-orders` no ambiente de produção (a cada ~15 min)
-- [ ] Login (Better Auth) e painel admin de produtos e pedidos
+- [x] Login (Better Auth) e painel admin de produtos e pedidos
 - [ ] E-mails de confirmação e de mudança de status (Resend)
 - [ ] Upload de fotos para Cloudflare R2 + `next/image`
 - [ ] Componentes shadcn/ui (`pnpm dlx shadcn@latest init`)

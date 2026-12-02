@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { addToCart } from "@/app/carrinho/actions";
+import { addToCart } from "@/app/(loja)/carrinho/actions";
 import { ProductImage } from "@/components/product-image";
 import { db } from "@/db";
 import { products } from "@/db/schema";

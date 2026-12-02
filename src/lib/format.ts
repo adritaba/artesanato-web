@@ -15,6 +15,16 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   canceled: "Cancelado",
 };
 
+const dateTime = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "America/Sao_Paulo",
+});
+
+export function formatDateTime(date: Date): string {
+  return dateTime.format(date);
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: string): boolean {

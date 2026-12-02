@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, products, type Order, type OrderStatus } from "@/db/schema";
 import { shippingCostCents } from "@/lib/shipping";
@@ -194,6 +194,91 @@ async function cancelAndRestock(tx: Tx, orderId: string): Promise<void> {
       .where(eq(products.id, item.productId));
   }
   await tx.update(orders).set({ status: "canceled" }).where(eq(orders.id, orderId));
+}
+
+// ---------------------------------------------------------------------------
+// Painel de administração
+// ---------------------------------------------------------------------------
+
+/** Próximo status de um pedido pago, na ordem do fluxo de produção. */
+export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
+  paid: "in_production",
+  in_production: "shipped",
+  shipped: "delivered",
+};
+
+/**
+ * Avança o pedido para o próximo status (pago → em produção → enviado → entregue).
+ * O UPDATE só acontece se o pedido ainda estiver em `from`, então dois cliques
+ * (ou dois administradores) não pulam etapas. Retorna false se nada mudou.
+ */
+export async function advanceOrderStatus(orderId: string, from: OrderStatus): Promise<boolean> {
+  const to = NEXT_STATUS[from];
+  if (!to) return false;
+  const updated = await db
+    .update(orders)
+    .set({ status: to })
+    .where(and(eq(orders.id, orderId), eq(orders.status, from)))
+    .returning({ id: orders.id });
+  return updated.length > 0;
+}
+
+export async function listOrders(filter?: { status?: OrderStatus; limit?: number }) {
+  return db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      customerName: orders.customerName,
+      shippingCity: orders.shippingCity,
+      shippingState: orders.shippingState,
+      totalCents: orders.totalCents,
+      createdAt: orders.createdAt,
+    })
+    .from(orders)
+    .where(filter?.status ? eq(orders.status, filter.status) : undefined)
+    .orderBy(desc(orders.createdAt))
+    .limit(filter?.limit ?? 100);
+}
+
+/** Pedidos que já viraram venda (pagamento aprovado). */
+const SOLD_STATUSES: OrderStatus[] = ["paid", "in_production", "shipped", "delivered"];
+
+export async function getDashboardStats(now = new Date()) {
+  // Início do mês no fuso de Brasília (UTC-3, sem horário de verão desde 2019).
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 3));
+  if (monthStart > now) monthStart.setUTCMonth(monthStart.getUTCMonth() - 1);
+
+  const byStatus = await db
+    .select({ status: orders.status, total: sql<number>`count(*)::int` })
+    .from(orders)
+    .groupBy(orders.status);
+  const countOf = (s: OrderStatus) => byStatus.find((r) => r.status === s)?.total ?? 0;
+
+  const [month] = await db
+    .select({
+      orders: sql<number>`count(*)::int`,
+      revenueCents: sql<number>`coalesce(sum(${orders.totalCents}), 0)::int`,
+    })
+    .from(orders)
+    .where(and(inArray(orders.status, SOLD_STATUSES), gte(orders.createdAt, monthStart)));
+
+  const [stock] = await db
+    .select({
+      active: sql<number>`count(*) filter (where ${products.active})::int`,
+      soldOut: sql<number>`count(*) filter (where ${products.active} and ${products.stock} = 0)::int`,
+    })
+    .from(products);
+
+  return {
+    toProduce: countOf("paid"),
+    inProduction: countOf("in_production"),
+    shipped: countOf("shipped"),
+    pendingPayment: countOf("pending_payment"),
+    monthOrders: month.orders,
+    monthRevenueCents: month.revenueCents,
+    activeProducts: stock.active,
+    soldOutProducts: stock.soldOut,
+  };
 }
 
 export async function getOrderWithItems(orderId: string) {

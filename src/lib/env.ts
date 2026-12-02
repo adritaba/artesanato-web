@@ -4,6 +4,9 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL é obrigatória"),
   MP_ACCESS_TOKEN: z.string().min(1, "MP_ACCESS_TOKEN é obrigatória"),
   MP_WEBHOOK_SECRET: z.string().optional(),
+  // Assina as sessões do painel de administração. Gere com:
+  // node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET deve ter ao menos 32 caracteres"),
   // Protege a rota /api/cron/expire-orders. Sem ele, a rota fica desativada.
   CRON_SECRET: z.preprocess(
     (v) => (v === "" ? undefined : v),
