@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatBRL, isUuid, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getOrderWithItems } from "@/lib/orders";
-import { syncPayment } from "@/lib/payments";
+import { checkOrderPayment, syncPayment } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Seu pedido", robots: { index: false } };
 
@@ -31,8 +31,19 @@ export default async function OrderPage({ params, searchParams }: Props) {
     }
   }
 
-  const data = await getOrderWithItems(id);
+  let data = await getOrderWithItems(id);
   if (!data) notFound();
+
+  // Sem payment_id (cliente fechou a aba, voltou depois, webhook não chegou): procura no MP
+  // os pagamentos deste pedido. Só promove para "pago"; falha na consulta não quebra a página.
+  if (data.order.status === "pending_payment") {
+    try {
+      const check = await checkOrderPayment(id);
+      if (check.outcome === "confirmed") data = (await getOrderWithItems(id)) ?? data;
+    } catch (err) {
+      console.error(`Falha ao verificar o pagamento do pedido ${id}`, err);
+    }
+  }
   const { order, items } = data;
   const paidAfterCancel = order.status === "canceled" && !!order.mpPaymentId;
 
@@ -46,7 +57,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
       <Alert variant={order.status === "canceled" && !paidAfterCancel ? "destructive" : "default"}>
         <AlertTitle>Status: {ORDER_STATUS_LABEL[order.status]}</AlertTitle>
         {order.status === "pending_payment" && (
-          <AlertDescription>Se você pagou com Pix ou boleto, a confirmação pode levar alguns minutos.</AlertDescription>
+          <AlertDescription>
+            <p>Ainda não recebemos a confirmação do pagamento. Pix e boleto podem levar alguns minutos.</p>
+            <Button asChild variant="outline" size="sm" className="mt-2">
+              <Link href={`/pedido/${order.id}`}>Já paguei — atualizar</Link>
+            </Button>
+          </AlertDescription>
         )}
         {paidAfterCancel && (
           <AlertDescription>

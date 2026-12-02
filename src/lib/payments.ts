@@ -51,6 +51,56 @@ export async function syncPayment(paymentId: string) {
   return { orderId, status };
 }
 
+export type PaymentCheck =
+  /** Havia pagamento aprovado e o pedido passou a "pago" agora. */
+  | { outcome: "confirmed"; paymentId: string }
+  /** Pedido cancelado com pagamento aprovado: registrado para reativar ou estornar no painel. */
+  | { outcome: "paid-after-cancel"; paymentId: string }
+  /** Há pagamento em andamento (Pix/boleto aguardando, em análise). */
+  | { outcome: "in-progress"; detail: string }
+  /** Nenhum pagamento, ou só recusados/cancelados (o cliente ainda pode tentar outro meio). */
+  | { outcome: "not-paid"; detail?: string }
+  /** O pedido não precisa de verificação (já pago, ou cancelado com pagamento já registrado). */
+  | { outcome: "nothing-to-do" };
+
+/**
+ * Verifica no Mercado Pago se um pedido foi pago, procurando os pagamentos pelo
+ * external_reference (o id do pedido). Cobre o caso em que nem o retorno do comprador
+ * nem o webhook chegaram (ex.: dev sem túnel, cliente fechou a aba).
+ *
+ * Só PROMOVE o pedido (aprovado → pago). Não cancela nada: pagamento recusado ou Pix vencido
+ * ainda permite outra tentativa no mesmo link; quem cancela é a rotina de expiração.
+ */
+export async function checkOrderPayment(orderId: string): Promise<PaymentCheck> {
+  const [order] = await db
+    .select({ id: orders.id, status: orders.status, mpPaymentId: orders.mpPaymentId })
+    .from(orders)
+    .where(eq(orders.id, orderId));
+  const needsCheck = order && (order.status === "pending_payment" || (order.status === "canceled" && !order.mpPaymentId));
+  if (!needsCheck) return { outcome: "nothing-to-do" };
+
+  const payments = await searchPaymentsByOrder(order.id);
+  const approved = payments.find((p) => p.status === "approved" && p.id != null);
+  if (approved) {
+    const status = await applyPaymentStatus({
+      orderId: order.id,
+      paymentId: String(approved.id),
+      status: "approved",
+      amountCents: Math.round((approved.transaction_amount ?? 0) * 100),
+    });
+    if (status === "paid") return { outcome: "confirmed", paymentId: String(approved.id) };
+    if (status === "canceled") return { outcome: "paid-after-cancel", paymentId: String(approved.id) };
+    // Aprovado, mas não aplicado (ex.: valor menor que o pedido — fica registrado no log).
+    return { outcome: "not-paid", detail: "pagamento aprovado com valor divergente (veja o log)" };
+  }
+
+  const open = payments.find((p) => p.status && OPEN_PAYMENT_STATUSES.has(p.status));
+  if (open) return { outcome: "in-progress", detail: `${open.payment_method_id ?? "pagamento"} ${open.status}` };
+
+  const last = payments.at(-1);
+  return { outcome: "not-paid", detail: last ? `último pagamento: ${last.status} (${last.status_detail})` : undefined };
+}
+
 /**
  * Tempo que um pedido pode ficar em `pending_payment` antes de ser expirado.
  * Fica uma margem acima do prazo da preferência do MP, para não cancelar um

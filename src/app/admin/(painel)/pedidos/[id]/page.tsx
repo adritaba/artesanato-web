@@ -8,14 +8,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { formatBRL, formatDateTime, isUuid, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getOrderWithItems, NEXT_STATUS } from "@/lib/orders";
+import { checkOrderPayment, type PaymentCheck } from "@/lib/payments";
 import { StatusBadge } from "../../status-badge";
-import { advanceStatus, cancelOrder, reactivateOrder } from "../actions";
+import { advanceStatus, cancelOrder, reactivateOrder, verifyPayment } from "../actions";
 
 export const metadata: Metadata = { title: "Pedido" };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ reativado?: string; erro?: string; detalhe?: string }>;
+  searchParams: Promise<{
+    reativado?: string;
+    erro?: string;
+    detalhe?: string;
+    verificacao?: PaymentCheck["outcome"];
+    pagamento?: string;
+  }>;
+};
+
+const VERIFY_RESULT: Record<PaymentCheck["outcome"], { title: string; text: (detail?: string, payment?: string) => string; warn?: boolean }> = {
+  confirmed: {
+    title: "Pagamento confirmado",
+    text: (_, p) => `O Mercado Pago tem um pagamento aprovado${p ? ` (${p})` : ""}. O pedido passou para Pago e o cliente foi avisado por e-mail.`,
+  },
+  "paid-after-cancel": {
+    title: "Pagamento encontrado depois do cancelamento",
+    text: (_, p) => `Há um pagamento aprovado${p ? ` (${p})` : ""} para este pedido cancelado. Reative ou estorne no Mercado Pago.`,
+    warn: true,
+  },
+  "in-progress": {
+    title: "Pagamento em andamento",
+    text: (d) => `O Mercado Pago ainda não aprovou${d ? ` (${d})` : ""}. Pix e boleto podem levar alguns minutos.`,
+  },
+  "not-paid": {
+    title: "Nenhum pagamento aprovado",
+    text: (d) => `O Mercado Pago não tem pagamento aprovado para este pedido${d ? ` — ${d}` : ""}.`,
+  },
+  "nothing-to-do": { title: "Nada a verificar", text: () => "O pedido já está com o pagamento resolvido." },
 };
 
 const ADVANCE_LABEL = {
@@ -36,10 +64,22 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
   await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const data = await getOrderWithItems(id);
+  let data = await getOrderWithItems(id);
   if (!data) notFound();
-  const { order, items } = data;
   const query = await searchParams;
+
+  // Pedido pendente: confere no MP ao abrir (cobre webhook perdido). O botão abaixo faz o mesmo sob demanda.
+  if (data.order.status === "pending_payment" && !query.verificacao) {
+    try {
+      const check = await checkOrderPayment(id);
+      if (check.outcome === "confirmed") data = (await getOrderWithItems(id)) ?? data;
+    } catch (err) {
+      console.error(`Falha ao verificar o pagamento do pedido ${id}`, err);
+    }
+  }
+  const { order, items } = data;
+  const verify = query.verificacao ? VERIFY_RESULT[query.verificacao] : undefined;
+  const canVerify = order.status === "pending_payment" || (order.status === "canceled" && !order.mpPaymentId);
 
   const next = NEXT_STATUS[order.status];
   const advanceLabel = order.status in ADVANCE_LABEL ? ADVANCE_LABEL[order.status as keyof typeof ADVANCE_LABEL] : null;
@@ -58,6 +98,12 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
         <StatusBadge status={order.status} paidAfterCancel={paidAfterCancel} />
       </div>
 
+      {verify && (
+        <Alert variant={verify.warn ? "destructive" : "default"}>
+          <AlertTitle>{verify.title}</AlertTitle>
+          <AlertDescription>{verify.text(query.detalhe, query.pagamento)}</AlertDescription>
+        </Alert>
+      )}
       {query.reativado === "1" && (
         <Alert>
           <AlertTitle>Pedido reativado</AlertTitle>
@@ -102,6 +148,14 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
               <input type="hidden" name="from" value={order.status} />
               <Button type="submit">
                 {advanceLabel} → {ORDER_STATUS_LABEL[next]}
+              </Button>
+            </form>
+          )}
+          {canVerify && (
+            <form action={verifyPayment}>
+              <input type="hidden" name="orderId" value={order.id} />
+              <Button type="submit" variant="outline">
+                Verificar pagamento no Mercado Pago
               </Button>
             </form>
           )}

@@ -6,7 +6,7 @@ import { orderStatus } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/format";
 import { advanceOrderStatus, cancelPendingOrder } from "@/lib/orders";
-import { reactivatePaidAfterCancel } from "@/lib/payments";
+import { checkOrderPayment, reactivatePaidAfterCancel } from "@/lib/payments";
 
 function readOrderId(formData: FormData): string | null {
   const id = String(formData.get("orderId") ?? "");
@@ -40,6 +40,22 @@ export async function cancelOrder(formData: FormData): Promise<void> {
   await cancelPendingOrder(orderId); // só age se o pedido ainda estiver em pending_payment
   console.info(`Pedido ${orderId}: cancelado manualmente por ${user.email}`);
   refresh(orderId);
+}
+
+/** Procura no Mercado Pago os pagamentos do pedido e aplica o resultado (só promove para pago). */
+export async function verifyPayment(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const orderId = readOrderId(formData);
+  if (!orderId) return;
+
+  const check = await checkOrderPayment(orderId);
+  refresh(orderId);
+  const query = new URLSearchParams({
+    verificacao: check.outcome,
+    ...("detail" in check && check.detail ? { detalhe: check.detail } : {}),
+    ...("paymentId" in check ? { pagamento: check.paymentId } : {}),
+  });
+  redirect(`/admin/pedidos/${orderId}?${query}`);
 }
 
 /** Reativa um pedido cancelado que foi pago depois (reserva o estoque de novo e marca como pago). */
