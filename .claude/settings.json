@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/docs/REQUIREMENTS.txt\"; if [ -f \"$f\" ] && grep -q \"[^[:space:]]\" \"$f\"; then echo \"{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"SessionStart\\\",\\\"additionalContext\\\":\\\"docs/REQUIREMENTS.txt tem requisitos pendentes. Antes de qualquer outra tarefa, processe-os conforme a seção Requisitos → TODO.md do CLAUDE.md (atualize o TODO.md, depois esvazie o REQUIREMENTS.txt).\\\"},\\\"systemMessage\\\":\\\"Há requisitos pendentes em docs/REQUIREMENTS.txt.\\\"}\"; fi; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
