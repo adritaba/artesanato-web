@@ -20,6 +20,7 @@ const customer = {
     city: "São Paulo",
     state: "SP",
   },
+  shippingOption: { id: "tabela", serviceId: null, name: "Entrega padrão", priceCents: 2500, deliveryDays: null, estimated: true },
 };
 
 async function main() {

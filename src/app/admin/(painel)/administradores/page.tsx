@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { listAdmins } from "@/lib/admins";
+import { listAdmins, MIN_PASSWORD } from "@/lib/admins";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
-import { NewAdminForm, RemoveAdminButton } from "./admin-forms";
+import { NewAdminForm, RemoveAdminButton, SetPasswordButton } from "./admin-forms";
 
 export const metadata: Metadata = { title: "Administradores" };
 
@@ -30,7 +32,16 @@ export default async function AdminsPage() {
                   <p className="text-muted-foreground">{a.email}</p>
                   <p className="text-xs text-muted-foreground">Desde {formatDateTime(a.createdAt)}</p>
                 </div>
-                {a.id !== me.id && <RemoveAdminButton userId={a.id} name={a.name} />}
+                {a.id === me.id ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/admin/conta">Trocar minha senha</Link>
+                  </Button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SetPasswordButton userId={a.id} name={a.name} minLength={MIN_PASSWORD} />
+                    <RemoveAdminButton userId={a.id} name={a.name} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

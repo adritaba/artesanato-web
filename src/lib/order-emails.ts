@@ -4,6 +4,8 @@ import { orderItems, orders, type Order, type OrderItem, type OrderStatus } from
 import { sendEmail } from "@/lib/email";
 import { appUrl } from "@/lib/env";
 import { formatBRL } from "@/lib/format";
+import { reportError } from "@/lib/monitoring";
+import { orderShippingLabel } from "@/lib/shipping";
 
 /** Status que geram e-mail ao cliente, com o texto de cada um. */
 const COPY: Partial<Record<OrderStatus, { subject: string; title: string; body: (o: Order) => string }>> = {
@@ -46,7 +48,7 @@ export function buildOrderEmail(order: Order, items: OrderItem[], status: OrderS
   // Link de rastreio só no e-mail de envio, e só se o painel informou um.
   const trackingUrl = status === "shipped" ? order.trackingUrl : null;
   const totals = [
-    { label: "Frete", value: formatBRL(order.shippingCents) },
+    { label: orderShippingLabel(order), value: formatBRL(order.shippingCents) },
     { label: "Total", value: formatBRL(order.totalCents) },
   ];
 
@@ -116,6 +118,6 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus): P
     if (!email) return;
     await sendEmail({ to: order.customerEmail, ...email, idempotencyKey: `pedido-${order.id}-${status}` });
   } catch (err) {
-    console.error(`Falha ao enviar e-mail do pedido ${orderId} (${status})`, err);
+    await reportError(err, { area: "email.order", extra: { orderId, status } });
   }
 }

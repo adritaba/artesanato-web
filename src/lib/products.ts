@@ -53,7 +53,15 @@ export const productFormSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === "on"),
+  // Peça embalada, para cotar o frete. Limites folgados dos Correios/transportadoras.
+  weightGrams: z.coerce.number().int("Peso: use um número inteiro").min(1, "Peso: mínimo 1").max(30000, "Peso: máximo 30000"),
+  lengthCm: z.coerce.number().int("Comprimento: use um número inteiro").min(1, "Comprimento: mínimo 1").max(200, "Comprimento: máximo 200"),
+  widthCm: z.coerce.number().int("Largura: use um número inteiro").min(1, "Largura: mínimo 1").max(200, "Largura: máximo 200"),
+  heightCm: z.coerce.number().int("Altura: use um número inteiro").min(1, "Altura: mínimo 1").max(200, "Altura: máximo 200"),
 });
+
+/** Valores sugeridos para uma peça pequena (os mesmos padrões do banco). */
+export const DEFAULT_PACKAGE = { weightGrams: 300, lengthCm: 20, widthCm: 15, heightCm: 10 } as const;
 
 export type ProductFormFields = keyof z.input<typeof productFormSchema>;
 export type ProductInput = z.output<typeof productFormSchema>;
@@ -84,6 +92,10 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       priceCents: input.price,
       stock: input.stock,
       active: input.active,
+      weightGrams: input.weightGrams,
+      lengthCm: input.lengthCm,
+      widthCm: input.widthCm,
+      heightCm: input.heightCm,
     })
     .returning();
   return created;
@@ -105,6 +117,10 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
       priceCents: input.price,
       stock: input.stock,
       active: input.active,
+      weightGrams: input.weightGrams,
+      lengthCm: input.lengthCm,
+      widthCm: input.widthCm,
+      heightCm: input.heightCm,
     })
     .where(eq(products.id, id))
     .returning();

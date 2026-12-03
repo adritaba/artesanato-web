@@ -29,6 +29,13 @@
       "when": 1796314367975,
       "tag": "0003_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796316946154,
+      "tag": "0004_frete_melhor_envio",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { productImages } from "@/db/schema";
 import { ImageUploadError, processUploadedImage } from "@/lib/image-processing";
 import { listProductImages } from "@/lib/product-cover";
 import { getStorage } from "@/lib/storage";
+import { reportError } from "@/lib/monitoring";
 
 export { ImageUploadError };
 
@@ -70,7 +71,7 @@ export async function deleteProductImage(productId: number, imageId: number) {
     try {
       await getStorage().delete(img.storageKey);
     } catch (err) {
-      console.error(`Foto ${img.storageKey} removida do banco, mas não do armazenamento`, err);
+      await reportError(err, { area: "storage.delete", severity: "warning", extra: { key: img.storageKey } });
     }
   }
   await writeOrder(productId, (await listProductImages(productId)).map((i) => i.id));

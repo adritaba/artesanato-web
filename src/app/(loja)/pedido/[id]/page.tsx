@@ -9,6 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { formatBRL, isUuid, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getOrderWithItems } from "@/lib/orders";
 import { checkOrderPayment, syncPayment } from "@/lib/payments";
+import { reportError } from "@/lib/monitoring";
+import { orderShippingLabel } from "@/lib/shipping";
 
 export const metadata: Metadata = { title: "Seu pedido", robots: { index: false } };
 
@@ -28,7 +30,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     try {
       await syncPayment(paymentId);
     } catch (err) {
-      console.error("Falha ao sincronizar pagamento no retorno", err);
+      await reportError(err, { area: "payment.sync-return", extra: { orderId: id, paymentId } });
     }
   }
 
@@ -42,7 +44,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
       const check = await checkOrderPayment(id);
       if (check.outcome === "confirmed") data = (await getOrderWithItems(id)) ?? data;
     } catch (err) {
-      console.error(`Falha ao verificar o pagamento do pedido ${id}`, err);
+      await reportError(err, { area: "payment.check", extra: { orderId: id } });
     }
   }
   const { order, items } = data;
@@ -116,7 +118,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </p>
           ))}
           <p className="flex justify-between">
-            <span>Frete ({order.shippingState})</span>
+            <span>{orderShippingLabel(order)}</span>
             <span>{formatBRL(order.shippingCents)}</span>
           </p>
           <Separator />

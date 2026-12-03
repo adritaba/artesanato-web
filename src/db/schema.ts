@@ -32,11 +32,20 @@ export const products = pgTable(
     // Peças artesanais costumam ser únicas: o padrão é 1 em estoque.
     stock: integer("stock").notNull().default(1),
     active: boolean("active").notNull().default(true),
+    // Peso e caixa da peça embalada, para cotar o frete (Melhor Envio). Padrão: peça pequena.
+    weightGrams: integer("weight_grams").notNull().default(300),
+    lengthCm: integer("length_cm").notNull().default(20),
+    widthCm: integer("width_cm").notNull().default(15),
+    heightCm: integer("height_cm").notNull().default(10),
     ...timestamps,
   },
   (t) => [
     check("products_stock_non_negative", sql`${t.stock} >= 0`),
     check("products_price_positive", sql`${t.priceCents} > 0`),
+    check(
+      "products_package_positive",
+      sql`${t.weightGrams} > 0 AND ${t.lengthCm} > 0 AND ${t.widthCm} > 0 AND ${t.heightCm} > 0`,
+    ),
   ],
 );
 
@@ -117,6 +126,13 @@ export const orders = pgTable(
     shippingState: varchar("shipping_state", { length: 2 }).notNull(),
     subtotalCents: integer("subtotal_cents").notNull(),
     shippingCents: integer("shipping_cents").notNull(),
+    // Entrega escolhida no checkout. Pedidos antigos (tabela fixa por UF) ficam com nome nulo.
+    shippingService: text("shipping_service"),
+    // Id do serviço no Melhor Envio (1 = PAC, 2 = SEDEX...); null na tabela fixa.
+    shippingServiceId: integer("shipping_service_id"),
+    shippingDeliveryDays: integer("shipping_delivery_days"),
+    // true = frete da tabela fixa por UF (Melhor Envio desligado ou fora do ar na hora da compra).
+    shippingEstimated: boolean("shipping_estimated").notNull().default(false),
     totalCents: integer("total_cents").notNull(),
     mpPreferenceId: text("mp_preference_id"),
     mpPaymentId: text("mp_payment_id").unique(),

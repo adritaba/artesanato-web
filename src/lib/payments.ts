@@ -5,6 +5,7 @@ import { isUuid } from "@/lib/format";
 import { getPayment, PREFERENCE_TTL_MINUTES, searchPaymentsByOrder } from "@/lib/mercadopago";
 import { pruneRateLimits } from "@/lib/rate-limit";
 import { applyPaymentStatus, cancelPendingOrder, OutOfStockError, reactivateCanceledOrder } from "@/lib/orders";
+import { reportError } from "@/lib/monitoring";
 
 export type ReactivateResult =
   | { ok: true }
@@ -142,7 +143,7 @@ export async function expireStaleOrders(options?: {
   const cutoff = new Date(Date.now() - olderThan * 60_000);
 
   // Faxina: contadores do limite de requisições com mais de 24 h já não servem para nada.
-  await pruneRateLimits().catch((err) => console.error("Falha ao limpar rate_limits", err));
+  await pruneRateLimits().catch((err) => reportError(err, { area: "rate-limit.prune", severity: "warning" }));
 
   const stale = await db
     .select({ id: orders.id })
@@ -184,7 +185,7 @@ export async function expireStaleOrders(options?: {
       result.canceled.push(id);
     } catch (err) {
       // Na dúvida, não cancela: tenta de novo na próxima execução.
-      console.error(`Falha ao expirar o pedido ${id}`, err);
+      await reportError(err, { area: "orders.expire", extra: { orderId: id } });
       result.failed.push(id);
     }
   }

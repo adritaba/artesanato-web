@@ -36,7 +36,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
                 Ver loja
               </Link>
             </Button>
-            <span className="text-muted-foreground">{user.name}</span>
+            <Button asChild variant="ghost" title="Minha conta: trocar senha">
+              <Link href="/admin/conta">{user.name}</Link>
+            </Button>
             <form action={logout}>
               <Button type="submit" variant="outline">
                 Sair

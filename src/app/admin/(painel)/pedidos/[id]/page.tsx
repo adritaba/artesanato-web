@@ -13,6 +13,8 @@ import { getOrderWithItems, NEXT_STATUS } from "@/lib/orders";
 import { checkOrderPayment, type PaymentCheck } from "@/lib/payments";
 import { StatusBadge } from "../../status-badge";
 import { advanceStatus, cancelOrder, reactivateOrder, saveTracking, verifyPayment } from "../actions";
+import { reportError } from "@/lib/monitoring";
+import { orderShippingLabel } from "@/lib/shipping";
 
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -99,7 +101,7 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
       const check = await checkOrderPayment(id);
       if (check.outcome === "confirmed") data = (await getOrderWithItems(id)) ?? data;
     } catch (err) {
-      console.error(`Falha ao verificar o pagamento do pedido ${id}`, err);
+      await reportError(err, { area: "payment.check", extra: { orderId: id } });
     }
   }
   const { order, items } = data;
@@ -308,7 +310,10 @@ export default async function AdminOrderPage({ params, searchParams }: Props) {
               <dd>{formatBRL(order.subtotalCents)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt>Frete ({order.shippingState})</dt>
+              <dt>
+                {orderShippingLabel(order)}
+                {order.shippingEstimated && <span className="text-xs text-muted-foreground"> (tabela fixa)</span>}
+              </dt>
               <dd>{formatBRL(order.shippingCents)}</dd>
             </div>
             <div className="flex justify-between font-medium">

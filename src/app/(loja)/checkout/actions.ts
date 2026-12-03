@@ -10,7 +10,10 @@ import { getCartDetails, writeCart } from "@/lib/cart";
 import { createPreference } from "@/lib/mercadopago";
 import { cancelPendingOrder, createOrder, OutOfStockError } from "@/lib/orders";
 import { clientIp, hitRateLimit } from "@/lib/rate-limit";
+import { normalizeCep, type ShippingOption } from "@/lib/shipping";
+import { quoteShipping, resolveShippingOption, ShippingUnavailableError } from "@/lib/shipping-quote";
 import { checkoutSchema, type CheckoutState } from "./schema";
+import { reportError } from "@/lib/monitoring";
 
 type StartResult = { ok: true; initPoint: string } | { ok: false; error: string };
 
@@ -20,6 +23,15 @@ async function startCheckout(data: z.infer<typeof checkoutSchema>): Promise<Star
     .filter((l) => l.quantity > 0)
     .map((l) => ({ productId: l.productId, quantity: l.quantity }));
   if (items.length === 0) return { ok: false, error: "Seu carrinho está vazio." };
+
+  // Cota de novo aqui: o preço do frete nunca vem do navegador.
+  let shippingOption: ShippingOption;
+  try {
+    shippingOption = await resolveShippingOption(data.zip, items, data.shippingOption);
+  } catch (err) {
+    if (err instanceof ShippingUnavailableError) return { ok: false, error: err.message };
+    throw err;
+  }
 
   let created: Awaited<ReturnType<typeof createOrder>>;
   try {
@@ -37,6 +49,7 @@ async function startCheckout(data: z.infer<typeof checkoutSchema>): Promise<Star
           city: data.city,
           state: data.state,
         },
+        shippingOption,
       },
       items,
     );
@@ -103,11 +116,34 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   try {
     result = await startCheckout(parsed.data);
   } catch (err) {
-    console.error("Falha ao iniciar checkout", err);
+    await reportError(err, { area: "checkout", severity: "critical" });
     return { error: "Não foi possível iniciar o pagamento. Tente novamente em instantes." };
   }
   if (!result.ok) return { error: result.error };
 
   await writeCart([]);
   redirect(result.initPoint); // fora do try: redirect() funciona lançando uma exceção
+}
+
+export type ShippingQuoteResult = { options: ShippingOption[]; estimated?: boolean; error?: string };
+
+/**
+ * Formas de entrega para o CEP digitado no checkout, com as peças do carrinho.
+ * Cada chamada consulta o Melhor Envio: limitada por IP contra abuso.
+ */
+export async function getShippingOptions(cep: string): Promise<ShippingQuoteResult> {
+  const zip = normalizeCep(cep);
+  if (!zip) return { options: [], error: "CEP inválido." };
+
+  const factor = process.env.NODE_ENV === "production" ? 1 : 10;
+  const limit = await hitRateLimit(`shipping-quote:ip:${clientIp(await headers())}`, 30 * factor, 10 * 60);
+  if (!limit.allowed) return { options: [], error: "Muitas consultas de frete. Aguarde alguns minutos." };
+
+  const { lines } = await getCartDetails();
+  const items = lines.filter((l) => l.quantity > 0).map((l) => ({ productId: l.productId, quantity: l.quantity }));
+  if (items.length === 0) return { options: [], error: "Seu carrinho está vazio." };
+
+  const quote = await quoteShipping(zip, items);
+  if (quote.options.length === 0) return { options: [], error: "Não entregamos neste CEP. Confira o número." };
+  return { options: quote.options, estimated: quote.source === "table" };
 }

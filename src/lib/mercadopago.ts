@@ -3,6 +3,7 @@ import { MercadoPagoConfig, Payment, Preference } from "mercadopago";
 import type { Order } from "@/db/schema";
 import { appUrl, env, isPublicHttps } from "@/lib/env";
 import type { ReservedItem } from "@/lib/orders";
+import { orderShippingLabel } from "@/lib/shipping";
 
 function client() {
   return new MercadoPagoConfig({ accessToken: env().MP_ACCESS_TOKEN });
@@ -33,7 +34,7 @@ export async function createPreference(
         })),
         {
           id: "frete",
-          title: `Frete (${order.shippingState})`,
+          title: orderShippingLabel(order),
           quantity: 1,
           unit_price: order.shippingCents / 100,
           currency_id: "BRL",

@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { shippingCostCents } from "@/lib/shipping";
+import { UFS, ufFromCep } from "@/lib/shipping";
 
-export const checkoutSchema = z.object({
+export const checkoutSchema = z
+  .object({
   name: z.string().trim().min(3, "Informe seu nome completo"),
   email: z.email("E-mail inválido"),
   phone: z
@@ -20,9 +21,15 @@ export const checkoutSchema = z.object({
   state: z
     .string()
     .trim()
-    .refine((uf) => shippingCostCents(uf) !== null, "UF inválida"),
+    .refine((uf) => UFS.includes(uf.toUpperCase()), "UF inválida"),
+  // Id da forma de entrega cotada ("me-1", "tabela"). O preço é cotado de novo no servidor.
+  shippingOption: z.string().trim().min(1, "Escolha a forma de entrega").max(20),
   consent: z.literal("on", { error: "É preciso aceitar a política de privacidade" }),
-});
+})
+  .refine((v) => ufFromCep(v.zip) === v.state.toUpperCase(), {
+    message: "A UF não corresponde ao CEP",
+    path: ["state"],
+  });
 
 export type CheckoutFields = keyof z.infer<typeof checkoutSchema>;
 

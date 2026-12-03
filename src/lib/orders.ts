@@ -2,8 +2,9 @@ import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { orderItems, orders, products, type Order, type OrderStatus } from "@/db/schema";
+import { reportIncident } from "@/lib/monitoring";
 import { notifyOrderStatus } from "@/lib/order-emails";
-import { shippingCostCents } from "@/lib/shipping";
+import type { ShippingOption } from "@/lib/shipping";
 
 export class OutOfStockError extends Error {
   constructor(public readonly productName: string) {
@@ -25,6 +26,8 @@ export type NewOrderInput = {
     city: string;
     state: string;
   };
+  /** Forma de entrega já cotada no servidor (resolveShippingOption), nunca o valor vindo do navegador. */
+  shippingOption: ShippingOption;
 };
 
 export type ReservedItem = {
@@ -44,8 +47,9 @@ export async function createOrder(
   items: { productId: number; quantity: number }[],
 ): Promise<{ order: Order; items: ReservedItem[] }> {
   if (items.length === 0) throw new Error("Pedido sem itens.");
-  const shippingCents = shippingCostCents(input.shipping.state);
-  if (shippingCents === null) throw new Error(`UF inválida: ${input.shipping.state}`);
+  const option = input.shippingOption;
+  if (!Number.isInteger(option.priceCents) || option.priceCents < 0) throw new Error("Frete inválido.");
+  const shippingCents = option.priceCents;
 
   // Ordem fixa de travamento evita deadlock entre pedidos com os mesmos produtos.
   const sorted = [...items].sort((a, b) => a.productId - b.productId);
@@ -100,6 +104,10 @@ export async function createOrder(
         shippingState: shipping.state.toUpperCase(),
         subtotalCents,
         shippingCents,
+        shippingService: option.name,
+        shippingServiceId: option.serviceId,
+        shippingDeliveryDays: option.deliveryDays,
+        shippingEstimated: option.estimated,
         totalCents: subtotalCents + shippingCents,
         privacyConsentAt: new Date(),
       })
@@ -133,7 +141,8 @@ export async function applyPaymentStatus(params: {
   status: string;
   amountCents: number;
 }): Promise<OrderStatus | null> {
-  const result = await db.transaction(async (tx): Promise<{ status: OrderStatus; becamePaid?: boolean } | null> => {
+  const result = await db.transaction(
+    async (tx): Promise<{ status: OrderStatus; becamePaid?: boolean; incident?: string } | null> => {
     const [order] = await tx
       .select()
       .from(orders)
@@ -146,19 +155,19 @@ export async function applyPaymentStatus(params: {
       if (!order.mpPaymentId) {
         await tx.update(orders).set({ mpPaymentId: params.paymentId }).where(eq(orders.id, order.id));
       }
-      console.error(
-        `ATENÇÃO: pagamento ${params.paymentId} aprovado para o pedido cancelado ${order.id}. Reative no painel ou estorne.`,
-      );
-      return { status: order.status };
+      return {
+        status: order.status,
+        incident: `Pagamento ${params.paymentId} aprovado para o pedido cancelado ${order.id}. Reative no painel ou estorne.`,
+      };
     }
     if (order.status !== "pending_payment") return { status: order.status };
 
     if (params.status === "approved") {
       if (params.amountCents < order.totalCents) {
-        console.error(
-          `Pagamento ${params.paymentId} com valor ${params.amountCents} menor que o pedido ${order.id} (${order.totalCents}).`,
-        );
-        return { status: order.status };
+        return {
+          status: order.status,
+          incident: `Pagamento ${params.paymentId} com valor ${params.amountCents} menor que o pedido ${order.id} (${order.totalCents}).`,
+        };
       }
       await tx
         .update(orders)
@@ -175,6 +184,14 @@ export async function applyPaymentStatus(params: {
     return { status: order.status };
   });
 
+  // Incidentes que exigem ação humana são reportados depois do commit (o alerta não segura a transação).
+  if (result?.incident) {
+    await reportIncident(result.incident, {
+      area: "payment.incident",
+      severity: "critical",
+      extra: { orderId: params.orderId, paymentId: params.paymentId },
+    });
+  }
   // Depois do commit: um webhook repetido não passa por aqui de novo (o pedido já saiu de pending).
   if (result?.becamePaid) await notifyOrderStatus(params.orderId, "paid");
   return result?.status ?? null;

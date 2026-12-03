@@ -5,7 +5,12 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
-import { env } from "@/lib/env";
+import { MIN_PASSWORD } from "@/lib/password-policy";
+import { buildPasswordResetEmail } from "@/lib/password-reset-email";
+import { sendEmail } from "@/lib/email";
+import { appUrl, env } from "@/lib/env";
+
+const RESET_TOKEN_SECONDS = 60 * 60;
 
 function createAuth() {
   const { APP_URL, BETTER_AUTH_SECRET } = env();
@@ -23,7 +28,15 @@ function createAuth() {
       enabled: true,
       // Só administradores entram; novas contas são criadas no painel ou pelo script.
       disableSignUp: true,
-      minPasswordLength: 10,
+      minPasswordLength: MIN_PASSWORD,
+      // "Esqueci minha senha": link por e-mail para /admin/redefinir-senha, válido por 1 hora.
+      resetPasswordTokenExpiresIn: RESET_TOKEN_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => {
+        const url = appUrl(`/admin/redefinir-senha?token=${encodeURIComponent(token)}`);
+        const email = buildPasswordResetEmail(user.name, url, RESET_TOKEN_SECONDS / 60);
+        await sendEmail({ to: user.email, ...email });
+      },
     },
     session: { expiresIn: 60 * 60 * 24 * 7 }, // 7 dias
     plugins: [nextCookies()], // grava o cookie de sessão a partir de Server Actions

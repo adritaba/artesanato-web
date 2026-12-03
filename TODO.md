@@ -16,17 +16,17 @@ Recomendações de implementação, em ordem de prioridade. O funcionamento atua
 - [ ] **Revisar a política de privacidade** (`src/app/(loja)/privacidade/page.tsx`) com um profissional, incluindo a data de atualização.
 - [ ] **Fotos em produção**: o driver `local` perde as fotos a cada deploy no Fly.io. Antes de publicar, implementar o driver S3 em `src/lib/storage.ts` (Neon Object Storage ou Cloudflare R2) ou montar um volume do Fly em `UPLOADS_DIR` e definir `STORAGE_DRIVER=local`.
 - [ ] **Proteger o branch `production` do Neon** quando o plano permitir (o plano atual não permite).
+- [ ] **Melhor Envio em produção**: criar a conta, gerar o token de produção (com permissão de cotação) e definir `MELHOR_ENVIO_TOKEN`, `MELHOR_ENVIO_ENV=production`, `MELHOR_ENVIO_FROM_ZIP` (CEP de envio) e `MELHOR_ENVIO_USER_AGENT` (nome + e-mail técnico) nos secrets. Antes, testar a cotação real com um token do sandbox no `.env`. Revisar peso e medidas das peças maiores no painel (o padrão é 300 g, 20×15×10 cm).
+- [ ] **Alertas de erro**: definir `ALERT_EMAIL` nos secrets (exige `RESEND_API_KEY`) e conferir que um erro crítico chega por e-mail.
 
 ## 2. Funcionalidades
 
-- [ ] **Frete real** por CEP e peso (Melhor Envio / Correios), substituindo a tabela fixa por UF.
-- [ ] **Painel: troca e redefinição de senha** dos administradores (hoje é preciso remover e recriar a conta).
+- [ ] **Etiquetas do Melhor Envio pelo painel**: comprar a etiqueta do serviço escolhido pelo cliente (`shippingServiceId` do pedido) e preencher o rastreio automaticamente ao marcar como enviado.
 
 ## 3. Qualidade e operação
 
-- [ ] **CI no GitHub Actions**: `pnpm lint`, `pnpm typecheck` e `pnpm build` a cada push.
-- [ ] **Testes automatizados** do fluxo de pedido e pagamento (`createOrder`, `applyPaymentStatus`, `expireStaleOrders`) e das ações do painel.
-- [ ] **Monitoramento de erros** (ex.: Sentry), com alerta para falhas de checkout/webhook e para o log `ATENÇÃO` de pagamento em pedido cancelado.
+- [ ] **CI no GitHub Actions**: `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` a cada push (os testes rodam sem banco externo).
+- [ ] **Testes das telas**: os testes cobrem a lógica (`src/lib`); faltam testes de ponta a ponta no navegador (ex.: Playwright) para checkout, painel e tutorial.
 - [ ] **Mesma versão do Node em todos os ambientes**: a máquina local usa Node 26 e o Docker usa Node 22.
 - [ ] Decidir sobre o `AGENTS.md` gerado pelo Next.js 16 (manter, apagar ou desligar com `agentRules: false` no `next.config.ts`).
 - [ ] (Opcional, dev) Não enviar `payer.email` ao MP quando as credenciais forem de teste, para evitar o erro de "parte de teste" ao usar um e-mail real no checkout.

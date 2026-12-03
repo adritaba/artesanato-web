@@ -52,6 +52,10 @@ export default async function EditProductPage({ params, searchParams }: Props) {
           price: centsToInput(product.priceCents),
           stock: product.stock,
           active: product.active,
+          weightGrams: product.weightGrams,
+          lengthCm: product.lengthCm,
+          widthCm: product.widthCm,
+          heightCm: product.heightCm,
         }}
       />
       <ProductImagesManager

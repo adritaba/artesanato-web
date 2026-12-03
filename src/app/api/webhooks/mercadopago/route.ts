@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { verifyWebhookSignature } from "@/lib/mercadopago";
 import { syncPayment } from "@/lib/payments";
+import { reportError } from "@/lib/monitoring";
 
 const bodySchema = z
   .object({
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     await syncPayment(dataId);
     return new Response(null, { status: 200 });
   } catch (err) {
-    console.error("Falha ao processar webhook do Mercado Pago", err);
+    await reportError(err, { area: "webhook.mercadopago", severity: "critical", extra: { paymentId: dataId } });
     // 500 faz o Mercado Pago reenviar a notificação.
     return new Response(null, { status: 500 });
   }

@@ -20,6 +20,10 @@ export type ProductFormValues = {
   price: string;
   stock: number;
   active: boolean;
+  weightGrams: number;
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
 };
 
 function FieldError({ errors, name }: { errors: ProductFormState["fieldErrors"]; name: ProductFormFields }) {
@@ -94,6 +98,71 @@ export function ProductForm({ initial }: { initial: ProductFormValues }) {
               <FieldError errors={fe} name="stock" />
             </div>
           </div>
+
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium">Embalagem (para calcular o frete)</legend>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="space-y-2">
+              <Label htmlFor="weightGrams">Peso (g)</Label>
+              <Input
+                id="weightGrams"
+                name="weightGrams"
+                type="number"
+                min={1}
+                step={1}
+                defaultValue={initial.weightGrams}
+                required
+                aria-invalid={!!fe?.weightGrams}
+              />
+              <FieldError errors={fe} name="weightGrams" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lengthCm">Comprimento (cm)</Label>
+              <Input
+                id="lengthCm"
+                name="lengthCm"
+                type="number"
+                min={1}
+                step={1}
+                defaultValue={initial.lengthCm}
+                required
+                aria-invalid={!!fe?.lengthCm}
+              />
+              <FieldError errors={fe} name="lengthCm" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="widthCm">Largura (cm)</Label>
+              <Input
+                id="widthCm"
+                name="widthCm"
+                type="number"
+                min={1}
+                step={1}
+                defaultValue={initial.widthCm}
+                required
+                aria-invalid={!!fe?.widthCm}
+              />
+              <FieldError errors={fe} name="widthCm" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="heightCm">Altura (cm)</Label>
+              <Input
+                id="heightCm"
+                name="heightCm"
+                type="number"
+                min={1}
+                step={1}
+                defaultValue={initial.heightCm}
+                required
+                aria-invalid={!!fe?.heightCm}
+              />
+              <FieldError errors={fe} name="heightCm" />
+            </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Peça já embalada. O frete é cotado no Melhor Envio com estas medidas e o preço como valor segurado.
+            </p>
+          </fieldset>
 
           <div className="flex items-center gap-2">
             <Checkbox id="active" name="active" defaultChecked={initial.active} />

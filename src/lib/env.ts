@@ -28,6 +28,17 @@ const envSchema = z.object({
   // Em dev o padrão é "local"; em produção, sem valor, o upload fica desligado.
   STORAGE_DRIVER: optional(z.enum(["local"])),
   UPLOADS_DIR: z.string().default("uploads"),
+  // Monitoramento (src/lib/monitoring.ts): recebe e-mail nos erros críticos. Sem ele, só log.
+  ALERT_EMAIL: optional(z.email("ALERT_EMAIL deve ser um e-mail")),
+  // Frete pelo Melhor Envio (src/lib/melhor-envio.ts). Sem token, usa a tabela fixa por UF.
+  MELHOR_ENVIO_TOKEN: optional(z.string()),
+  MELHOR_ENVIO_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
+  // CEP de onde as peças saem (8 dígitos). Obrigatório junto com o token.
+  MELHOR_ENVIO_FROM_ZIP: optional(z.string().regex(/^\d{5}-?\d{3}$/, "MELHOR_ENVIO_FROM_ZIP deve ser um CEP")),
+  // A API exige "NomeDaAplicação (e-mail de contato técnico)". Ex.: "Atelie (dev@sualoja.com.br)".
+  MELHOR_ENVIO_USER_AGENT: optional(z.string()),
+  // Serviços oferecidos (ids separados por vírgula, ex.: "1,2,3,4,17"). Vazio = todos os da conta.
+  MELHOR_ENVIO_SERVICES: optional(z.string().regex(/^\d+(,\d+)*$/, "MELHOR_ENVIO_SERVICES: ids separados por vírgula")),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -47,6 +58,11 @@ export function env(): Env {
     cached = parsed.data;
   }
   return cached;
+}
+
+/** Só para testes: faz a próxima chamada de env() ler process.env de novo. */
+export function resetEnvCache(): void {
+  cached = undefined;
 }
 
 export function appUrl(path = ""): string {

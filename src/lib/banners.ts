@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { banners, type Banner } from "@/db/schema";
 import { ImageUploadError, processUploadedImage } from "@/lib/image-processing";
 import { getStorage } from "@/lib/storage";
+import { reportError } from "@/lib/monitoring";
 
 /** Arte para computador: larga, 3:1. Recortada ao centro se vier em outra proporção. */
 export const DESKTOP_SIZE = { width: 1800, height: 600 } as const;
@@ -164,7 +165,7 @@ async function deleteFiles(keys: (string | null | undefined)[]) {
     try {
       await getStorage().delete(key);
     } catch (err) {
-      console.error(`Arquivo ${key} não foi apagado do armazenamento`, err);
+      await reportError(err, { area: "storage.delete", severity: "warning", extra: { key } });
     }
   }
 }
