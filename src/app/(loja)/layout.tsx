@@ -1,5 +1,7 @@
 import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { HeaderTour } from "@/components/header-tour";
+import { Mascot } from "@/components/mascot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cartCount } from "@/lib/cart";
@@ -11,12 +13,14 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <>
       <header className="border-b bg-card/70">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link href="/" className="font-serif text-2xl text-clay-700">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4">
+          <Link href="/" className="flex items-center gap-2 font-serif text-2xl text-clay-700">
+            <Mascot pose="wave" animated={false} className="w-11" />
             Ateliê
           </Link>
-          <Button asChild variant="ghost" size="lg">
-            <Link href="/carrinho" aria-label={count > 0 ? `Carrinho, ${count} item(ns)` : "Carrinho"}>
+          <HeaderTour />
+          <Button asChild variant="ghost" size="lg" className="ml-auto">
+            <Link href="/carrinho" data-tour="cart" aria-label={count > 0 ? `Carrinho, ${count} item(ns)` : "Carrinho"}>
               <ShoppingBag />
               Carrinho
               {count > 0 && <Badge className="ml-1">{count}</Badge>}

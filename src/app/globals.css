@@ -109,3 +109,37 @@
     cursor: pointer;
   }
 }
+
+/* Mascote (src/components/mascot.tsx): balanço leve e aceno do tentáculo. */
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes mascot-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+.mascot-bob {
+  animation: mascot-bob 3s ease-in-out infinite;
+}
+.mascot-wave {
+  transform-box: view-box;
+  transform-origin: 162px 136px;
+  animation: mascot-wave 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-bob,
+  .mascot-wave {
+    animation: none;
+  }
+}

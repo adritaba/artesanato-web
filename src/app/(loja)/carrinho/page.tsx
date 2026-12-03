@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MascotMessage } from "@/components/mascot";
 import { ProductImage } from "@/components/product-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,7 +20,10 @@ export default async function CartPage() {
     return (
       <div className="space-y-4">
         <h1 className="font-serif text-3xl">Carrinho</h1>
-        <p className="text-muted-foreground">Seu carrinho está vazio.</p>
+        <MascotMessage mood="sad">
+          <p>Seu carrinho está vazio.</p>
+          <p className="text-muted-foreground">Que tal dar uma olhada nas peças? Cada uma é única!</p>
+        </MascotMessage>
         <Button asChild size="lg">
           <Link href="/">Ver peças</Link>
         </Button>

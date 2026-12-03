@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MascotMessage } from "@/components/mascot";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +54,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
         <h1 className="font-serif text-3xl">Pedido recebido</h1>
         <p className="text-sm text-muted-foreground">Nº {order.id}</p>
       </div>
+
+      {order.status !== "pending_payment" && order.status !== "canceled" && (
+        <MascotMessage pose="wave" mood="excited">
+          <p className="font-medium">Oba, pagamento confirmado!</p>
+          <p className="text-muted-foreground">Obrigado por escolher uma peça feita à mão. Avisamos por e-mail a cada etapa.</p>
+        </MascotMessage>
+      )}
 
       <Alert variant={order.status === "canceled" && !paidAfterCancel ? "destructive" : "default"}>
         <AlertTitle>Status: {ORDER_STATUS_LABEL[order.status]}</AlertTitle>

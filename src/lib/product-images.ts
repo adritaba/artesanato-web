@@ -1,39 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import sharp from "sharp";
 import { db } from "@/db";
 import { productImages } from "@/db/schema";
+import { ImageUploadError, processUploadedImage } from "@/lib/image-processing";
 import { listProductImages } from "@/lib/product-cover";
 import { getStorage } from "@/lib/storage";
 
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // por arquivo, antes do processamento
+export { ImageUploadError };
+
 export const MAX_IMAGES_PER_PRODUCT = 12;
 const MAX_SIDE = 1600;
-const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"]);
 
-export class ImageUploadError extends Error {}
-
-/**
- * Normaliza a foto: corrige a rotação, reduz para no máximo 1600 px, converte para WebP
- * e descarta os metadados (EXIF), que em fotos de celular podem incluir a localização GPS.
- */
-async function processImage(file: File): Promise<Uint8Array> {
-  if (!ACCEPTED.has(file.type)) {
-    throw new ImageUploadError(`"${file.name}": formato não aceito (use JPG, PNG, WebP, AVIF ou HEIC).`);
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    throw new ImageUploadError(`"${file.name}": arquivo maior que 10 MB.`);
-  }
-  try {
-    const out = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 60_000_000 })
-      .rotate()
-      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
-    return new Uint8Array(out);
-  } catch {
-    throw new ImageUploadError(`"${file.name}": não foi possível ler a imagem.`);
-  }
+/** Foto de produto: no máximo 1600 px no maior lado, sem cortar. */
+function processImage(file: File): Promise<Uint8Array> {
+  return processUploadedImage(file, { fit: "inside", maxSide: MAX_SIDE });
 }
 
 /** Acrescenta fotos ao fim da galeria. Valida e processa todas antes de gravar qualquer uma. */

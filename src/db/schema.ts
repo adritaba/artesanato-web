@@ -58,6 +58,37 @@ export const productImages = pgTable(
   (t) => [index("product_images_product_idx").on(t.productId, t.position)],
 );
 
+/**
+ * Banners de campanha no alto da página inicial (Black Friday, Natal...).
+ * No ar = ativo e dentro do período (início/fim opcionais). Ordem pela menor `position`.
+ */
+export const banners = pgTable(
+  "banners",
+  {
+    id: serial("id").primaryKey(),
+    // Texto alternativo da arte (leitores de tela); o texto da campanha vem desenhado na imagem.
+    altText: text("alt_text").notNull(),
+    // Destino ao clicar: caminho interno ("/produtos/x") ou URL https. null = sem link.
+    linkUrl: text("link_url"),
+    // Imagem larga (computador) e, opcional, uma mais alta para celular.
+    desktopImageUrl: text("desktop_image_url").notNull(),
+    desktopImageKey: text("desktop_image_key"),
+    mobileImageUrl: text("mobile_image_url"),
+    mobileImageKey: text("mobile_image_key"),
+    position: integer("position").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    check("banners_period_valid", sql`${t.startsAt} IS NULL OR ${t.endsAt} IS NULL OR ${t.endsAt} > ${t.startsAt}`),
+    index("banners_position_idx").on(t.position),
+  ],
+);
+
+export type Banner = typeof banners.$inferSelect;
+
 export const orderStatus = pgEnum("order_status", [
   "pending_payment",
   "paid",
