@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addToCart } from "@/app/(loja)/carrinho/actions";
 import { ProductGallery } from "@/components/product-gallery";
+import { ProductViewTracker } from "@/components/product-view-tracker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <article className="grid gap-8 md:grid-cols-2">
+      <ProductViewTracker productId={product.id} />
       <ProductGallery name={product.name} images={images.map((i) => ({ id: i.id, url: i.url }))} />
       <div className="space-y-4">
         <h1 className="font-serif text-3xl">{product.name}</h1>

@@ -2,10 +2,12 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -162,6 +164,22 @@ export const orderItems = pgTable(
     quantity: integer("quantity").notNull(),
   },
   (t) => [index("order_items_order_idx").on(t.orderId)],
+);
+
+/**
+ * Visualizações das páginas de produto, somadas por dia (fuso de Brasília). Só o total:
+ * nenhum dado de quem visitou. Alimenta as estatísticas do painel e a ordem "mais vistos" da vitrine.
+ */
+export const productViews = pgTable(
+  "product_views",
+  {
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    views: integer("views").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.day] }), index("product_views_day_idx").on(t.day)],
 );
 
 /**

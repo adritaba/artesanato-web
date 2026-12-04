@@ -15,6 +15,11 @@ export default function PrivacyPage() {
         Dados de pagamento (cartão, Pix, boleto) são tratados diretamente pelo Mercado Pago e não
         passam pelos nossos servidores.
       </p>
+      <p>
+        Também contamos quantas vezes cada página de produto é vista, para saber quais peças despertam mais
+        interesse. Guardamos só o total por dia, sem nenhum dado sobre quem visitou. Para não contar a mesma
+        visita várias vezes, seu navegador guarda a data em que você viu cada peça.
+      </p>
 
       <h2 className="pt-2 text-xl font-medium">Para que usamos</h2>
       <p>

@@ -329,7 +329,8 @@ export async function listOrders(filter?: { status?: OrderStatus; needsAttention
 }
 
 /** Pedidos que já viraram venda (pagamento aprovado). */
-const SOLD_STATUSES: OrderStatus[] = ["paid", "in_production", "shipped", "delivered"];
+/** Pedidos que contam como venda (pagamento aprovado e não cancelado). */
+export const SOLD_STATUSES: OrderStatus[] = ["paid", "in_production", "shipped", "delivered"];
 
 export async function getDashboardStats(now = new Date()) {
   // Início do mês no fuso de Brasília (UTC-3, sem horário de verão desde 2019).

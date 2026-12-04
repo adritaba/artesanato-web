@@ -137,15 +137,6 @@ export async function listAllProducts(): Promise<ProductWithCover[]> {
     .orderBy(asc(products.name));
 }
 
-/** Produtos ativos (vitrine), com a URL da capa. */
-export async function listActiveProducts(): Promise<ProductWithCover[]> {
-  return db
-    .select({ ...getTableColumns(products), coverUrl: coverUrlSql })
-    .from(products)
-    .where(eq(products.active, true))
-    .orderBy(asc(products.name));
-}
-
 export async function getProductById(id: number): Promise<Product | null> {
   const [p] = await db.select().from(products).where(eq(products.id, id));
   return p ?? null;
