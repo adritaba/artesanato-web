@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { CircleCheck, Loader2 } from "lucide-react";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
+import { formatCep, lookupCep, type CepLookup } from "@/lib/cep";
 import { formatBRL } from "@/lib/format";
 import { describeOption, normalizeCep, ufFromCep, UFS, type ShippingOption } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
@@ -100,9 +101,47 @@ function ShippingOptions({
   );
 }
 
+/** Situação da busca do endereço pelo CEP, mostrada abaixo do campo. */
+function CepStatus({ status }: { status: CepLookup["status"] | "loading" | null }) {
+  if (!status) return null;
+  const content = {
+    loading: (
+      <>
+        <Loader2 className="size-4 animate-spin" /> Buscando o endereço…
+      </>
+    ),
+    found: (
+      <>
+        <CircleCheck className="size-4 text-green-700" /> Endereço preenchido. Confira e informe o número.
+      </>
+    ),
+    not_found: <>CEP não encontrado. Confira o número ou preencha o endereço abaixo.</>,
+    unavailable: <>Não foi possível buscar o endereço agora. Preencha os campos abaixo.</>,
+  }[status];
+  return (
+    <p
+      role="status"
+      className={cn(
+        "flex items-center gap-2 text-sm",
+        status === "not_found" ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      {content}
+    </p>
+  );
+}
+
 export function CheckoutForm({ subtotalCents }: { subtotalCents: number }) {
   const [state, formAction, pending] = useActionState(placeOrder, {});
   const [uf, setUf] = useState("");
+  // Endereço controlado: preenchido pela busca do CEP e editável pelo cliente.
+  const [zip, setZip] = useState("");
+  const [street, setStreet] = useState("");
+  const [district, setDistrict] = useState("");
+  const [city, setCity] = useState("");
+  const [cepStatus, setCepStatus] = useState<CepLookup["status"] | "loading" | null>(null);
+  const streetRef = useRef<HTMLInputElement>(null);
+  const numberRef = useRef<HTMLInputElement>(null);
   const [quote, setQuote] = useState<ShippingQuoteResult | null>(null);
   const [selected, setSelected] = useState("");
   const [quoting, startQuote] = useTransition();
@@ -111,15 +150,35 @@ export function CheckoutForm({ subtotalCents }: { subtotalCents: number }) {
   const fe = state.fieldErrors;
   const shipping: ShippingOption | undefined = quote?.options.find((o) => o.id === selected);
 
+  const fillAddress = async (cep: string) => {
+    setCepStatus("loading");
+    const result = await lookupCep(cep);
+    if (latestCep.current !== cep) return;
+    setCepStatus(result.status);
+    if (result.status !== "found") return;
+    const a = result.address;
+    // Um CEP novo é um endereço novo: substitui o que estava preenchido.
+    setStreet(a.street);
+    setDistrict(a.district);
+    setCity(a.city);
+    if (UFS.includes(a.state)) setUf(a.state);
+    // Cidades com CEP único não têm rua no cadastro: o cliente começa por ela; senão, pelo número.
+    (a.street ? numberRef : streetRef).current?.focus();
+  };
+
   const onCepChange = (value: string) => {
-    const cep = normalizeCep(value);
+    const masked = formatCep(value);
+    setZip(masked);
+    const cep = normalizeCep(masked);
     if (cep === latestCep.current) return;
     latestCep.current = cep;
     if (!cep) {
       setQuote(null);
       setSelected("");
+      setCepStatus(null);
       return;
     }
+    void fillAddress(cep);
     const fromCep = ufFromCep(cep);
     if (fromCep) setUf(fromCep);
     startQuote(async () => {
@@ -140,25 +199,66 @@ export function CheckoutForm({ subtotalCents }: { subtotalCents: number }) {
         <Field label="Telefone" name="phone" type="tel" autoComplete="tel" required errors={fe} />
       </fieldset>
 
+      {/* O CEP vem primeiro: ele preenche rua, bairro, cidade e UF e já calcula o frete. */}
       <fieldset className="grid gap-4 sm:grid-cols-6">
         <legend className="mb-2 font-medium">Entrega</legend>
+        <div className="space-y-2 sm:col-span-6">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+            <Field
+              label="CEP"
+              name="zip"
+              autoComplete="postal-code"
+              inputMode="numeric"
+              placeholder="00000-000"
+              required
+              errors={fe}
+              className="w-40"
+              value={zip}
+              onChange={(e) => onCepChange(e.target.value)}
+            />
+            <a
+              href="https://buscacepinter.correios.com.br/app/endereco/index.php"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pb-2 text-sm text-muted-foreground underline hover:text-foreground"
+            >
+              Não sei meu CEP
+            </a>
+          </div>
+          <CepStatus status={cepStatus} />
+        </div>
         <Field
-          label="CEP"
-          name="zip"
-          autoComplete="postal-code"
-          inputMode="numeric"
-          maxLength={9}
-          placeholder="00000-000"
+          ref={streetRef}
+          label="Rua"
+          name="street"
+          autoComplete="address-line1"
           required
           errors={fe}
-          className="sm:col-span-2"
-          onChange={(e) => onCepChange(e.target.value)}
+          className="sm:col-span-4"
+          value={street}
+          onChange={(e) => setStreet(e.target.value)}
         />
-        <Field label="Rua" name="street" autoComplete="address-line1" required errors={fe} className="sm:col-span-4" />
-        <Field label="Número" name="number" required errors={fe} className="sm:col-span-2" />
-        <Field label="Complemento" name="complement" autoComplete="address-line2" errors={fe} className="sm:col-span-4" />
-        <Field label="Bairro" name="district" required errors={fe} className="sm:col-span-2" />
-        <Field label="Cidade" name="city" autoComplete="address-level2" required errors={fe} className="sm:col-span-3" />
+        <Field ref={numberRef} label="Número" name="number" required errors={fe} className="sm:col-span-2" />
+        <Field label="Complemento" name="complement" autoComplete="address-line2" errors={fe} className="sm:col-span-3" />
+        <Field
+          label="Bairro"
+          name="district"
+          required
+          errors={fe}
+          className="sm:col-span-3"
+          value={district}
+          onChange={(e) => setDistrict(e.target.value)}
+        />
+        <Field
+          label="Cidade"
+          name="city"
+          autoComplete="address-level2"
+          required
+          errors={fe}
+          className="sm:col-span-5"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+        />
         <div className="space-y-2 sm:col-span-1">
           <Label htmlFor="checkout-state">UF</Label>
           <NativeSelect
