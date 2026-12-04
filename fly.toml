@@ -13,7 +13,8 @@ primary_region = "gru"
 [env]
   STORAGE_DRIVER = "local"
   UPLOADS_DIR = "/app/uploads"
-  MELHOR_ENVIO_ENV = "production"
+  # Por enquanto em sandbox (token de testes). Antes de abrir a loja: "production" e token real.
+  MELHOR_ENVIO_ENV = "sandbox"
 
 [http_service]
   internal_port = 3000
