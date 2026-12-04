@@ -48,13 +48,19 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 
-RUN addgroup -S app && adduser -S app -G app \
- # Pasta das fotos (STORAGE_DRIVER=local); o docker-compose monta um volume aqui.
+# su-exec: o container começa como root só para acertar o dono da pasta das fotos e
+# depois roda o app como `app` (ver ENTRYPOINT).
+RUN apk add --no-cache su-exec \
+ && addgroup -S app && adduser -S app -G app \
+ # Pasta das fotos (STORAGE_DRIVER=local); o docker-compose e o Fly montam um volume aqui.
  && mkdir -p /app/uploads && chown app:app /app/uploads
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 
-USER app
 EXPOSE 3000
+# O volume do Fly é montado com dono root, e o usuário `app` não conseguiria gravar as fotos.
+# Como root, o container acerta o dono da pasta e troca para `app` antes de iniciar o Node.
+# Se já começar sem root (ex.: `docker run --user`), só executa o comando.
+ENTRYPOINT ["/bin/sh", "-c", "if [ \"$(id -u)\" = 0 ]; then d=\"${UPLOADS_DIR:-uploads}\"; mkdir -p \"$d\" && chown app:app \"$d\" && exec su-exec app \"$@\"; fi; exec \"$@\"", "--"]
 CMD ["node", "server.js"]

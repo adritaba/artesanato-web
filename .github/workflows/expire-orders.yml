@@ -1,0 +1,37 @@
+# Expira pedidos abandonados chamando POST /api/cron/expire-orders a cada 15 minutos.
+# Requer no GitHub (Settings → Secrets and variables → Actions):
+#   - secret CRON_SECRET: o mesmo valor definido com `fly secrets set CRON_SECRET=...`;
+#   - variável APP_URL: endereço do site, ex.: https://artesanato-web.fly.dev (sem barra no fim).
+# Sem eles, o workflow só avisa e não chama nada.
+# Obs.: o GitHub pode atrasar execuções agendadas em alguns minutos e desativa o agendamento
+# depois de 60 dias sem commits no repositório (basta reativar na aba Actions).
+name: Expirar pedidos
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: expire-orders
+  cancel-in-progress: false
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Chamar /api/cron/expire-orders
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::APP_URL ou CRON_SECRET não definidos; nada a fazer."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/expire-orders"

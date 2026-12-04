@@ -1,0 +1,40 @@
+# Configuração do Fly.io. Passo a passo de publicação no README.md ("Publicar no Fly.io").
+# Os segredos (DATABASE_URL, BETTER_AUTH_SECRET, MP_ACCESS_TOKEN...) ficam em `fly secrets`,
+# nunca aqui.
+
+# Se o nome já estiver em uso no Fly, troque aqui (o endereço vira https://<nome>.fly.dev).
+app = "artesanato-web"
+# São Paulo, perto do banco no Neon (sa-east-1).
+primary_region = "gru"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  STORAGE_DRIVER = "local"
+  UPLOADS_DIR = "/app/uploads"
+  MELHOR_ENVIO_ENV = "production"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Uma máquina sempre ligada: o volume das fotos fica preso a uma única máquina,
+  # então não escale para mais de uma (`fly scale count 1`).
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 50
+    hard_limit = 100
+
+# Fotos dos produtos. Criar antes do primeiro deploy:
+#   fly volumes create uploads --region gru --size 1
+[mounts]
+  source = "uploads"
+  destination = "/app/uploads"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -82,3 +82,26 @@ Os pagamentos de teste ficam registrados na conta do **vendedor de teste** (entr
 - `docker-compose.yml` sobe Postgres 17 local, aplica as migrações e o seed (serviço `migrate`) e sobe o app: `docker compose up --build` → http://localhost:3000. Usa um banco próprio (ignora o `DATABASE_URL` do `.env`) e requer `MP_ACCESS_TOKEN` e `BETTER_AUTH_SECRET` no `.env`. As fotos enviadas ficam no volume `uploads`. Para zerar o banco local: `docker compose down -v`. Credenciais do Postgres local: `artesanato` / `artesanato`, porta 5432.
 - **Depurar no container com o VS Code**: `docker compose -f docker-compose.yml -f docker-compose.debug.yml up --build` sobe o app com `next dev` e o depurador na porta 9229 (só local). No VS Code: Executar e Depurar → **"Docker: anexar ao Next.js"** (F5). O código compilado e os source maps ficam em `.next-docker/` (espelhada no projeto) para os breakpoints de `src/` funcionarem; edições em `src/` recarregam sozinhas (polling de 1s). Um breakpoint fica branco até a página ser aberta uma vez.
 - No Windows, o Docker Desktop precisa do WSL2: `wsl --install` em terminal **como administrador**, reinicie e abra o Docker Desktop antes de usar o `docker`.
+- O container começa como root só para acertar o dono da pasta das fotos (`UPLOADS_DIR`), porque volumes como o do Fly são montados com dono root. Depois ele troca para o usuário `app` (via `su-exec`) antes de iniciar o Node.
+
+## Publicar no Fly.io
+
+O que está no repositório:
+
+- **`fly.toml`**: região `gru`, uma máquina sempre ligada (512 MB), HTTPS obrigatório e o volume `uploads` montado em `/app/uploads` com `STORAGE_DRIVER=local`. Mantenha **uma máquina só**, porque o volume fica preso a ela.
+- **`.github/workflows/deploy.yml`**: roda `flyctl deploy --remote-only` a cada push na `main`. Requer o secret `FLY_API_TOKEN` no GitHub e, sem ele, só avisa.
+- **`.github/workflows/expire-orders.yml`**: chama `POST /api/cron/expire-orders` a cada 15 min. Requer o secret `CRON_SECRET` e a variável `APP_URL` no GitHub e, sem eles, só avisa.
+
+Primeira publicação (PowerShell):
+
+1. Instale o flyctl (`iwr https://fly.io/install.ps1 -useb | iex`) e rode `fly auth login`.
+2. `fly apps create artesanato-web`. Se o nome estiver em uso, escolha outro e troque `app` no `fly.toml`.
+3. `fly volumes create uploads --region gru --size 1`.
+4. `fly secrets set DATABASE_URL=... BETTER_AUTH_SECRET=... CRON_SECRET=... APP_URL=https://... MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=... RESEND_API_KEY=... EMAIL_FROM=... ALERT_EMAIL=... MELHOR_ENVIO_TOKEN=... MELHOR_ENVIO_FROM_ZIP=... MELHOR_ENVIO_USER_AGENT=...`. Use valores de produção, diferentes dos de dev. Não defina `EMAIL_OVERRIDE_TO`.
+5. `fly deploy`, depois `fly status` e `fly logs`.
+6. As migrações **não** rodam no deploy. Aplique-as da sua máquina com a URL de produção. Crie o primeiro admin da mesma forma: `$env:DATABASE_URL="<URL de produção>"; pnpm admin:create; Remove-Item Env:DATABASE_URL`.
+7. No GitHub (Settings → Secrets and variables → Actions):
+   - secret `FLY_API_TOKEN`, gerado com `fly tokens create deploy`;
+   - secret `CRON_SECRET`, o mesmo valor do Fly;
+   - variável `APP_URL`.
+8. Domínio próprio: rode `fly certs add seudominio.com.br` e crie no registro.br os registros A/AAAA com os IPs de `fly ips list`. Depois, atualize `APP_URL` no Fly e no GitHub.
