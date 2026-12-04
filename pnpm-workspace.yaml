@@ -1,3 +1,5 @@
+# Falha o `pnpm install` se o Node não for o do "engines" do package.json (26.13.1, igual ao .nvmrc e ao Dockerfile).
+engineStrict: true
 allowBuilds:
   esbuild: true
 overrides:

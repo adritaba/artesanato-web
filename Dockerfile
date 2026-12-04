@@ -1,7 +1,11 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS base
-RUN corepack enable
+# Mesma versão do .nvmrc e do "engines" do package.json: ao trocar, mude nos três.
+ARG NODE_VERSION=26.13.1
+
+FROM node:${NODE_VERSION}-alpine AS base
+# O Node 25+ não traz mais o corepack embutido: instala pelo npm (ele ativa o pnpm do "packageManager").
+RUN npm install -g corepack@latest && corepack enable
 WORKDIR /app
 
 # 1) Dependências
@@ -37,7 +41,7 @@ EXPOSE 3000 9229
 CMD ["pnpm", "exec", "next", "dev", "-H", "0.0.0.0", "--inspect=0.0.0.0:9229"]
 
 # 3) Runtime mínimo
-FROM node:22-alpine AS runner
+FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

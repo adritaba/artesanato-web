@@ -8,8 +8,8 @@ Próximos passos de implementação: veja [TODO.md](TODO.md).
 
 | Item | Como instalar | Obrigatório |
 |---|---|---|
-| Node.js 22 LTS | `winget install OpenJS.NodeJS.LTS` (reabra o terminal e o VS Code depois) | Sim |
-| pnpm | `corepack enable pnpm` (em terminal **como administrador**) | Sim |
+| Node.js 26.13.1 (versão fixa: `.nvmrc`, `package.json` e `Dockerfile`) | `winget install OpenJS.NodeJS --version 26.13.1` (reabra o terminal e o VS Code depois) | Sim |
+| pnpm | `npm install -g corepack` e depois `corepack enable pnpm` (o Node 25+ não traz o corepack; terminal **como administrador**) | Sim |
 | Banco Neon | Crie um projeto em neon.tech e copie as connection strings (pooled e direta) de um branch de **desenvolvimento** | Sim |
 | Mercado Pago | Em mercadopago.com.br/developers, crie uma aplicação (Checkout Pro) e contas de teste (vendedor e comprador) | Sim |
 | Túnel https | `winget install Cloudflare.cloudflared` | Opcional (webhooks e retorno automático em dev) |
