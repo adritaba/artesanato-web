@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
@@ -12,6 +13,7 @@ import {
 } from "@/lib/product-images";
 import { createProduct, productFormSchema, SlugTakenError, updateProduct, type ProductFormFields } from "@/lib/products";
 import { StorageNotConfiguredError } from "@/lib/storage";
+import { notifyBackInStock } from "@/lib/stock-alerts";
 
 export type ProductFormState = {
   error?: string;
@@ -48,6 +50,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 
   // Vitrine, página do produto e listas do painel mostram o dado novo.
   revalidatePath("/", "layout");
+  // Se a peça voltou ao estoque, avisa quem pediu (depois da resposta, sem segurar o painel).
+  after(() => notifyBackInStock(savedId));
   if (!id) redirect(`/admin/produtos/${savedId}?criado=1`);
   return { saved: true };
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { TrustBadges } from "@/components/trust-badges";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCartDetails } from "@/lib/cart";
 import { formatBRL } from "@/lib/format";
@@ -34,6 +35,7 @@ export default async function CheckoutPage() {
               </li>
             ))}
           </ul>
+          <TrustBadges compact className="mt-4 border-t pt-4" />
         </CardContent>
       </Card>
     </div>

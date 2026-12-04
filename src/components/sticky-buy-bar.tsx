@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/format";
@@ -14,12 +15,15 @@ export function StickyBuyBar({
   name,
   priceCents,
   soldOut,
+  pending = false,
   formId,
   watchId,
 }: {
   name: string;
   priceCents: number;
   soldOut: boolean;
+  /** Envio em andamento (desabilita o botão). */
+  pending?: boolean;
   /** id do <form> de adicionar ao carrinho. */
   formId: string;
   /** id do bloco de compra observado: a barra aparece quando ele sai da tela. */
@@ -49,8 +53,9 @@ export function StickyBuyBar({
           <p className="truncate text-sm">{name}</p>
           <p className="font-medium text-clay-700">{formatBRL(priceCents)}</p>
         </div>
-        <Button type="submit" form={formId} size="lg" disabled={soldOut}>
-          {soldOut ? "Esgotado" : "Adicionar ao carrinho"}
+        <Button type="submit" form={formId} size="lg" disabled={soldOut || pending}>
+          {pending && <Loader2 className="animate-spin" />}
+          {soldOut ? "Esgotado" : pending ? "Adicionando…" : "Adicionar ao carrinho"}
         </Button>
       </div>
     </div>

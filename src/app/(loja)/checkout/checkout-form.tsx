@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { formatCep, lookupCep, type CepLookup } from "@/lib/cep";
+import { formatPhone, suggestEmail } from "@/lib/contact-input";
 import { formatBRL } from "@/lib/format";
 import { describeOption, normalizeCep, ufFromCep, UFS, type ShippingOption } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
@@ -135,6 +136,9 @@ export function CheckoutForm({ subtotalCents }: { subtotalCents: number }) {
   const [state, formAction, pending] = useActionState(placeOrder, {});
   const [uf, setUf] = useState("");
   // Endereço controlado: preenchido pela busca do CEP e editável pelo cliente.
+  const [email, setEmail] = useState("");
+  const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
   const [zip, setZip] = useState("");
   const [street, setStreet] = useState("");
   const [district, setDistrict] = useState("");
@@ -195,8 +199,51 @@ export function CheckoutForm({ subtotalCents }: { subtotalCents: number }) {
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-medium">Seus dados</legend>
         <Field label="Nome completo" name="name" autoComplete="name" required errors={fe} className="sm:col-span-2" />
-        <Field label="E-mail" name="email" type="email" autoComplete="email" required errors={fe} />
-        <Field label="Telefone" name="phone" type="tel" autoComplete="tel" required errors={fe} />
+        <div className="space-y-2">
+          <Field
+            label="E-mail"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            errors={fe}
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailSuggestion(null);
+            }}
+            // Confere o domínio ao sair do campo: um e-mail errado faz o cliente perder todos os avisos do pedido.
+            onBlur={() => setEmailSuggestion(suggestEmail(email))}
+          />
+          {emailSuggestion && (
+            <p className="text-sm text-amber-800" role="status">
+              Você quis dizer{" "}
+              <button
+                type="button"
+                className="font-medium underline"
+                onClick={() => {
+                  setEmail(emailSuggestion);
+                  setEmailSuggestion(null);
+                }}
+              >
+                {emailSuggestion}
+              </button>
+              ?
+            </p>
+          )}
+        </div>
+        <Field
+          label="Telefone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(00) 00000-0000"
+          required
+          errors={fe}
+          value={phone}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
+        />
       </fieldset>
 
       {/* O CEP vem primeiro: ele preenche rua, bairro, cidade e UF e já calcula o frete. */}

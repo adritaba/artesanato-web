@@ -2,17 +2,15 @@ import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { addToCart } from "@/app/(loja)/carrinho/actions";
+import { AddToCartForm } from "@/components/add-to-cart-form";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductShippingEstimate } from "@/components/product-shipping-estimate";
 import { ProductViewTracker } from "@/components/product-view-tracker";
 import { ShareButtons } from "@/components/share-buttons";
-import { StickyBuyBar } from "@/components/sticky-buy-bar";
+import { StockAlertForm } from "@/components/stock-alert-form";
+import { TrustBadges } from "@/components/trust-badges";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { formatBRL } from "@/lib/format";
@@ -41,7 +39,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const FORM_ID = "adicionar-ao-carrinho";
 const BUY_BOX_ID = "bloco-de-compra";
 
 export default async function ProductPage({ params }: Props) {
@@ -65,26 +62,21 @@ export default async function ProductPage({ params }: Props) {
               {soldOut ? "Esgotado" : product.stock === 1 ? "Peça única" : `${product.stock} disponíveis`}
             </Badge>
 
-            <form id={FORM_ID} action={addToCart} className="flex items-end gap-3 pt-2">
-              <input type="hidden" name="productId" value={product.id} />
-              {product.stock > 1 && (
-                <div className="space-y-2">
-                  <Label htmlFor="quantity">Quantidade</Label>
-                  <Input
-                    id="quantity"
-                    type="number"
-                    name="quantity"
-                    min={1}
-                    max={product.stock}
-                    defaultValue={1}
-                    className="h-9 w-20"
-                  />
-                </div>
-              )}
-              <Button type="submit" size="lg" disabled={soldOut}>
-                {soldOut ? "Esgotado" : "Adicionar ao carrinho"}
-              </Button>
-            </form>
+            {/* Esgotada: no lugar do botão de compra, o "Avise-me quando chegar". */}
+            {soldOut ? (
+              <StockAlertForm productId={product.id} />
+            ) : (
+              <>
+                <AddToCartForm
+                  productId={product.id}
+                  name={product.name}
+                  priceCents={product.priceCents}
+                  stock={product.stock}
+                  watchId={BUY_BOX_ID}
+                />
+                <TrustBadges compact className="pt-1" />
+              </>
+            )}
           </div>
 
           <p className="whitespace-pre-line text-foreground/80">{product.description}</p>
@@ -107,14 +99,6 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </section>
       )}
-
-      <StickyBuyBar
-        name={product.name}
-        priceCents={product.priceCents}
-        soldOut={soldOut}
-        formId={FORM_ID}
-        watchId={BUY_BOX_ID}
-      />
     </div>
   );
 }

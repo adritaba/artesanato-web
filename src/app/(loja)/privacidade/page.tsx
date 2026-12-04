@@ -20,6 +20,11 @@ export default function PrivacyPage() {
         interesse. Guardamos só o total por dia, sem nenhum dado sobre quem visitou. Para não contar a mesma
         visita várias vezes, seu navegador guarda a data em que você viu cada peça.
       </p>
+      <p>
+        Se você pedir para ser avisado(a) quando uma peça esgotada voltar, guardamos o seu e-mail e a data do
+        consentimento só para enviar esse aviso, uma única vez. Para cancelar antes disso, escreva para o contato
+        abaixo.
+      </p>
 
       <h2 className="pt-2 text-xl font-medium">Para que usamos</h2>
       <p>

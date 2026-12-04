@@ -8,12 +8,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireAdmin } from "@/lib/auth";
 import { formatBRL } from "@/lib/format";
 import { listAllProducts } from "@/lib/products";
+import { pendingAlertCounts } from "@/lib/stock-alerts";
 
 export const metadata: Metadata = { title: "Produtos" };
 
 export default async function AdminProductsPage() {
   await requireAdmin();
   const items = await listAllProducts();
+  const waiting = await pendingAlertCounts(items.map((p) => p.id));
 
   return (
     <div className="space-y-6">
@@ -48,6 +50,11 @@ export default async function AdminProductsPage() {
                     <Link href={`/admin/produtos/${p.id}`} className="text-clay-700 hover:underline">
                       {p.name}
                     </Link>
+                    {(waiting.get(p.id) ?? 0) > 0 && (
+                      <Badge variant="outline" className="ml-2" title="Pedidos de “avise-me quando chegar”">
+                        {waiting.get(p.id)} aguardando
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">{formatBRL(p.priceCents)}</TableCell>
                   <TableCell className={p.stock === 0 ? "text-right text-destructive" : "text-right"}>{p.stock}</TableCell>

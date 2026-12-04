@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { orderItems, orders, products, type Order, type OrderStatus } from "@/db/schema";
 import { reportIncident } from "@/lib/monitoring";
 import { notifyOrderStatus } from "@/lib/order-emails";
+import { notifyBackInStockForOrder } from "@/lib/stock-alerts";
 import type { ShippingOption } from "@/lib/shipping";
 
 export class OutOfStockError extends Error {
@@ -142,7 +143,7 @@ export async function applyPaymentStatus(params: {
   amountCents: number;
 }): Promise<OrderStatus | null> {
   const result = await db.transaction(
-    async (tx): Promise<{ status: OrderStatus; becamePaid?: boolean; incident?: string } | null> => {
+    async (tx): Promise<{ status: OrderStatus; becamePaid?: boolean; restocked?: boolean; incident?: string } | null> => {
     const [order] = await tx
       .select()
       .from(orders)
@@ -178,7 +179,7 @@ export async function applyPaymentStatus(params: {
 
     if (params.status === "cancelled") {
       await cancelAndRestock(tx, order.id);
-      return { status: "canceled" };
+      return { status: "canceled", restocked: true };
     }
 
     return { status: order.status };
@@ -194,6 +195,8 @@ export async function applyPaymentStatus(params: {
   }
   // Depois do commit: um webhook repetido não passa por aqui de novo (o pedido já saiu de pending).
   if (result?.becamePaid) await notifyOrderStatus(params.orderId, "paid");
+  // Peças de volta ao estoque: avisa quem pediu "avise-me quando chegar".
+  if (result?.restocked) await notifyBackInStockForOrder(params.orderId);
   return result?.status ?? null;
 }
 
@@ -224,14 +227,17 @@ export async function reactivateCanceledOrder(orderId: string, paymentId: string
 
 /** Cancela um pedido pendente e devolve as peças ao estoque. */
 export async function cancelPendingOrder(orderId: string): Promise<void> {
-  await db.transaction(async (tx) => {
+  const restocked = await db.transaction(async (tx) => {
     const [order] = await tx
       .select({ status: orders.status })
       .from(orders)
       .where(eq(orders.id, orderId))
       .for("update");
-    if (order?.status === "pending_payment") await cancelAndRestock(tx, orderId);
+    if (order?.status !== "pending_payment") return false;
+    await cancelAndRestock(tx, orderId);
+    return true;
   });
+  if (restocked) await notifyBackInStockForOrder(orderId);
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

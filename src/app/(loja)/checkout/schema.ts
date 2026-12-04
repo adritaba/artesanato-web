@@ -4,11 +4,17 @@ import { UFS, ufFromCep } from "@/lib/shipping";
 export const checkoutSchema = z
   .object({
   name: z.string().trim().min(3, "Informe seu nome completo"),
-  email: z.email("E-mail inválido"),
+  email: z.string().trim().pipe(z.email("E-mail inválido")),
   phone: z
     .string()
     .trim()
-    .regex(/^[\d\s()+-]{10,20}$/, "Telefone inválido"),
+    .regex(/^[\d\s()+-]{10,20}$/, "Telefone inválido")
+    // DDD + número: 10 dígitos (fixo) ou 11 (celular), com ou sem +55.
+    .refine((v) => {
+      const d = v.replace(/\D/g, "");
+      const n = d.length > 11 && d.startsWith("55") ? d.slice(2) : d;
+      return n.length === 10 || n.length === 11;
+    }, "Informe o telefone com DDD"),
   zip: z
     .string()
     .trim()

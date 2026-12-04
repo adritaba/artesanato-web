@@ -2,6 +2,7 @@ import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { HeaderTour } from "@/components/header-tour";
 import { Mascot } from "@/components/mascot";
+import { TrustBadges } from "@/components/trust-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cartCount } from "@/lib/cart";
@@ -34,13 +35,19 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
 
-      <footer className="flex flex-wrap justify-center gap-x-2 border-t py-6 text-center text-sm text-muted-foreground">
-        <Button asChild variant="link" className="text-muted-foreground">
-          <Link href="/sobre">Sobre o ateliê</Link>
-        </Button>
-        <Button asChild variant="link" className="text-muted-foreground">
-          <Link href="/privacidade">Política de privacidade</Link>
-        </Button>
+      <footer className="space-y-4 border-t py-6 text-center text-sm text-muted-foreground">
+        <TrustBadges className="px-4" />
+        <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-2">
+          <Button asChild variant="link" className="text-muted-foreground">
+            <Link href="/sobre">Sobre o ateliê</Link>
+          </Button>
+          <Button asChild variant="link" className="text-muted-foreground">
+            <Link href="/meus-pedidos">Meus pedidos</Link>
+          </Button>
+          <Button asChild variant="link" className="text-muted-foreground">
+            <Link href="/privacidade">Política de privacidade</Link>
+          </Button>
+        </nav>
       </footer>
     </>
   );

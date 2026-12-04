@@ -1,14 +1,14 @@
-import { X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CartQuantity } from "@/components/cart-quantity";
 import { MascotMessage } from "@/components/mascot";
 import { ProductImage } from "@/components/product-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { getCartDetails } from "@/lib/cart";
 import { formatBRL } from "@/lib/format";
-import { removeFromCart, updateCartItem } from "./actions";
+import { removeFromCart } from "./actions";
 
 export const metadata: Metadata = { title: "Carrinho" };
 
@@ -52,24 +52,15 @@ export default async function CartPage() {
                     <p className="text-sm text-destructive">Esgotado — remova para continuar.</p>
                   ) : line.quantity < line.requestedQuantity ? (
                     <p className="text-sm text-amber-700">Só há {line.stock} disponível(is).</p>
+                  ) : line.stock === 1 ? (
+                    <p className="flex items-center gap-1 text-sm text-clay-700">
+                      <Sparkles className="size-3.5" aria-hidden />
+                      Peça única — garantida só após o pagamento.
+                    </p>
                   ) : null}
                 </div>
                 {line.stock > 1 && (
-                  <form action={updateCartItem} className="flex items-center gap-2">
-                    <input type="hidden" name="productId" value={line.productId} />
-                    <Input
-                      type="number"
-                      name="quantity"
-                      min={0}
-                      max={line.stock}
-                      defaultValue={line.quantity}
-                      aria-label={`Quantidade de ${line.name}`}
-                      className="w-16"
-                    />
-                    <Button type="submit" variant="outline" size="sm">
-                      Atualizar
-                    </Button>
-                  </form>
+                  <CartQuantity productId={line.productId} quantity={line.quantity} max={line.stock} name={line.name} />
                 )}
                 <p className="w-24 text-right font-medium">{formatBRL(line.lineTotalCents)}</p>
                 <form action={removeFromCart}>

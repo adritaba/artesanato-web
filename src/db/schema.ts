@@ -11,6 +11,7 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -165,6 +166,27 @@ export const orderItems = pgTable(
   },
   (t) => [index("order_items_order_idx").on(t.orderId)],
 );
+
+/**
+ * "Avise-me quando chegar": e-mails de quem quer saber quando uma peça esgotada voltar.
+ * Cada pessoa é avisada uma única vez (notified_at); o consentimento fica registrado (LGPD).
+ */
+export const stockAlerts = pgTable(
+  "stock_alerts",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("stock_alerts_product_email_unique").on(t.productId, t.email), index("stock_alerts_pending_idx").on(t.productId, t.notifiedAt)],
+);
+
+export type StockAlert = typeof stockAlerts.$inferSelect;
 
 /**
  * Visualizações das páginas de produto, somadas por dia (fuso de Brasília). Só o total:
