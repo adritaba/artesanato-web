@@ -11,7 +11,10 @@ primary_region = "gru"
   dockerfile = "Dockerfile"
 
 [env]
-  STORAGE_DRIVER = "local"
+  # Fotos no Cloudflare R2 (bucket privado). S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID e
+  # S3_SECRET_ACCESS_KEY ficam em `fly secrets`; sem eles o app não sobe.
+  # Para voltar ao volume: STORAGE_DRIVER = "local" (o volume continua montado por enquanto).
+  STORAGE_DRIVER = "s3"
   UPLOADS_DIR = "/app/uploads"
   # Por enquanto em sandbox (token de testes). Antes de abrir a loja: "production" e token real.
   MELHOR_ENVIO_ENV = "sandbox"

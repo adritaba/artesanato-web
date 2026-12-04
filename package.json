@@ -20,11 +20,13 @@
     "db:seed": "tsx --env-file=.env src/db/seed.ts",
     "test:stock": "tsx --env-file=.env scripts/test-stock.ts",
     "orders:expire": "tsx --env-file=.env scripts/expire-orders.ts",
-    "admin:create": "tsx --env-file=.env scripts/create-admin.ts"
+    "admin:create": "tsx --env-file=.env scripts/create-admin.ts",
+    "storage:migrate": "tsx --env-file=.env.r2 scripts/migrate-uploads-to-s3.ts"
   },
   "dependencies": {
     "@neon/config": "^1.14.8",
     "@neon/env": "^2.1.11",
+    "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

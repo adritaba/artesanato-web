@@ -24,10 +24,18 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default("Ateliê <onboarding@resend.dev>"),
   // Só para dev: manda TODOS os e-mails para este endereço (o destinatário original vai no assunto).
   EMAIL_OVERRIDE_TO: optional(z.email("EMAIL_OVERRIDE_TO deve ser um e-mail")),
-  // Onde ficam as fotos dos produtos (src/lib/storage.ts). "local" grava em disco (UPLOADS_DIR).
+  // Onde ficam as fotos dos produtos (src/lib/storage.ts). "local" grava em disco (UPLOADS_DIR);
+  // "s3" grava num bucket compatível com S3 (ex.: Cloudflare R2), configurado pelas S3_*.
   // Em dev o padrão é "local"; em produção, sem valor, o upload fica desligado.
-  STORAGE_DRIVER: optional(z.enum(["local"])),
+  STORAGE_DRIVER: optional(z.enum(["local", "s3"])),
   UPLOADS_DIR: z.string().default("uploads"),
+  // Bucket S3 (STORAGE_DRIVER=s3). No R2: https://<account-id>.r2.cloudflarestorage.com
+  S3_ENDPOINT: optional(z.url("S3_ENDPOINT deve ser uma URL")),
+  S3_BUCKET: optional(z.string()),
+  S3_ACCESS_KEY_ID: optional(z.string()),
+  S3_SECRET_ACCESS_KEY: optional(z.string()),
+  // O R2 aceita "auto".
+  S3_REGION: z.string().default("auto"),
   // Monitoramento (src/lib/monitoring.ts): recebe e-mail nos erros críticos. Sem ele, só log.
   ALERT_EMAIL: optional(z.email("ALERT_EMAIL deve ser um e-mail")),
   // Frete pelo Melhor Envio (src/lib/melhor-envio.ts). Sem token, usa a tabela fixa por UF.
@@ -39,6 +47,11 @@ const envSchema = z.object({
   MELHOR_ENVIO_USER_AGENT: optional(z.string()),
   // Serviços oferecidos (ids separados por vírgula, ex.: "1,2,3,4,17"). Vazio = todos os da conta.
   MELHOR_ENVIO_SERVICES: optional(z.string().regex(/^\d+(,\d+)*$/, "MELHOR_ENVIO_SERVICES: ids separados por vírgula")),
+}).superRefine((e, ctx) => {
+  if (e.STORAGE_DRIVER !== "s3") return;
+  for (const name of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const) {
+    if (!e[name]) ctx.addIssue({ code: "custom", path: [name], message: `${name} é obrigatória com STORAGE_DRIVER=s3` });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
