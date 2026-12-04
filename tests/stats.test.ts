@@ -7,6 +7,7 @@ import {
   conversionRate,
   getProductStats,
   isBotUserAgent,
+  listRelatedProducts,
   listStorefrontProducts,
   parseStatsPeriod,
   parseStorefrontSort,
@@ -131,5 +132,22 @@ describe("ordenação da vitrine", () => {
     expect(await names("qualquer-coisa")).toEqual(["Anel", "Bolsa", "Colar", "Vaso"]);
     expect(await names("mais-vistos")).toEqual(["Colar", "Vaso", "Bolsa", "Anel"]);
     expect(await names("mais-vendidos")).toEqual(["Vaso", "Bolsa", "Colar", "Anel"]);
+  });
+});
+
+describe("você também pode gostar", () => {
+  it("lista outras peças à venda e com estoque, as mais vistas primeiro", async () => {
+    const atual = await createProduct({ name: "Atual", stock: 2 });
+    const vista = await createProduct({ name: "Vista", stock: 1 });
+    const outra = await createProduct({ name: "Outra", stock: 1 });
+    const esgotada = await createProduct({ name: "Esgotada", stock: 0 });
+    const inativa = await createProduct({ name: "Inativa", active: false });
+    await viewsDaysAgo(vista.id, 1, 30);
+    await viewsDaysAgo(esgotada.id, 1, 99);
+    await viewsDaysAgo(inativa.id, 1, 99);
+
+    expect((await listRelatedProducts(atual.id)).map((p) => p.name)).toEqual(["Vista", "Outra"]);
+    expect((await listRelatedProducts(atual.id, 1)).map((p) => p.id)).toEqual([vista.id]);
+    expect((await listRelatedProducts(vista.id)).map((p) => p.id)).toEqual([atual.id, outra.id]);
   });
 });

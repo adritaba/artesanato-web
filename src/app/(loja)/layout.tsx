@@ -19,6 +19,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             Ateliê
           </Link>
           <HeaderTour />
+          <Button asChild variant="ghost" className="hidden sm:inline-flex">
+            <Link href="/sobre">Sobre o ateliê</Link>
+          </Button>
           <Button asChild variant="ghost" size="lg" className="ml-auto">
             <Link href="/carrinho" data-tour="cart" aria-label={count > 0 ? `Carrinho, ${count} item(ns)` : "Carrinho"}>
               <ShoppingBag />
@@ -31,7 +34,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
 
-      <footer className="border-t py-6 text-center text-sm text-muted-foreground">
+      <footer className="flex flex-wrap justify-center gap-x-2 border-t py-6 text-center text-sm text-muted-foreground">
+        <Button asChild variant="link" className="text-muted-foreground">
+          <Link href="/sobre">Sobre o ateliê</Link>
+        </Button>
         <Button asChild variant="link" className="text-muted-foreground">
           <Link href="/privacidade">Política de privacidade</Link>
         </Button>

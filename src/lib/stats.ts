@@ -234,3 +234,16 @@ export async function listStorefrontProducts(sort: StorefrontSort = "nome") {
     .where(eq(products.active, true))
     .orderBy(...order);
 }
+
+/**
+ * "Você também pode gostar" na página do produto: outras peças à venda e com estoque,
+ * as mais vistas e vendidas recentemente primeiro.
+ */
+export async function listRelatedProducts(excludeId: number, limit = 4) {
+  return db
+    .select({ ...getTableColumns(products), coverUrl: coverUrlSql })
+    .from(products)
+    .where(and(eq(products.active, true), sql`${products.stock} > 0`, sql`${products.id} <> ${excludeId}`))
+    .orderBy(sql`${recentViewsSql} desc`, sql`${recentUnitsSoldSql} desc`, sql`${products.name} asc`)
+    .limit(limit);
+}
