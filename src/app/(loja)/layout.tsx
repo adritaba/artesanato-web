@@ -2,17 +2,20 @@ import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { HeaderTour } from "@/components/header-tour";
 import { Mascot } from "@/components/mascot";
+import { SeasonalEffects } from "@/components/seasonal-effects";
 import { TrustBadges } from "@/components/trust-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cartCount } from "@/lib/cart";
+import { getSeasonalThemeOrNone } from "@/lib/store-settings";
 
 // Cabeçalho com carrinho e rodapé das páginas públicas da loja.
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const count = await cartCount();
+  const [count, theme] = await Promise.all([cartCount(), getSeasonalThemeOrNone()]);
 
   return (
     <>
+      {theme && <SeasonalEffects theme={theme} />}
       <header className="border-b bg-card/70">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4">
           <Link href="/" className="flex items-center gap-2 font-serif text-2xl text-clay-700">

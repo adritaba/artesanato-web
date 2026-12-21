@@ -74,6 +74,18 @@ export const productImages = pgTable(
  * Banners de campanha no alto da página inicial (Black Friday, Natal...).
  * No ar = ativo e dentro do período (início/fim opcionais). Ordem pela menor `position`.
  */
+/** Configurações da loja: sempre uma linha só (id = 1). */
+export const storeSettings = pgTable(
+  "store_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    // Época do ano ativa (chaves de src/lib/seasonal-themes.ts). null = sem efeito.
+    seasonalTheme: text("seasonal_theme"),
+    ...timestamps,
+  },
+  (t) => [check("store_settings_single_row", sql`${t.id} = 1`)],
+);
+
 export const banners = pgTable(
   "banners",
   {

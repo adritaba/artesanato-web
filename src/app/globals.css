@@ -143,3 +143,81 @@
     animation: none;
   }
 }
+
+/* Épocas do ano (src/components/seasonal-effects.tsx). A cena é um contêiner de tamanho:
+   cqh vale para a janela inteira na loja e para a caixa de prévia no painel. */
+.season-scene {
+  container-type: size;
+}
+.season-item {
+  position: absolute;
+  top: 0;
+  animation: season-fall var(--season-duration) linear var(--season-delay) infinite;
+}
+.season-rise {
+  animation-name: season-rise;
+}
+.season-sway {
+  animation: season-sway 7s ease-in-out var(--season-delay) infinite alternate;
+}
+.season-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: season-flame 2.4s ease-in-out infinite alternate;
+}
+.season-glow {
+  opacity: 0.25;
+  animation: season-glow 3.2s ease-in-out infinite alternate;
+}
+@keyframes season-fall {
+  from {
+    transform: translateY(-110px);
+  }
+  to {
+    transform: translateY(calc(100cqh + 20px));
+  }
+}
+@keyframes season-rise {
+  from {
+    transform: translateY(calc(100cqh + 20px));
+  }
+  to {
+    transform: translateY(-110px);
+  }
+}
+@keyframes season-sway {
+  from {
+    transform: translateX(-14px) rotate(-8deg);
+  }
+  to {
+    transform: translateX(14px) rotate(8deg);
+  }
+}
+@keyframes season-flame {
+  0% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.96, 1.05) skewX(-2deg);
+  }
+  100% {
+    transform: scale(1.02, 0.97) skewX(2deg);
+  }
+}
+@keyframes season-glow {
+  to {
+    opacity: 0.4;
+  }
+}
+/* Quem pediu menos movimento vê os mesmos enfeites, parados. */
+@media (prefers-reduced-motion: reduce) {
+  .season-item {
+    animation: none;
+    transform: translateY(var(--season-rest));
+  }
+  .season-sway,
+  .season-flame,
+  .season-glow {
+    animation: none;
+  }
+}
